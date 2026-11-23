@@ -15,6 +15,7 @@ public class DomaineSkiable {
     private final String nom;
     private final Map<String, Point> points = new LinkedHashMap<>();
     private final Map<String, Liaison> liaisons = new LinkedHashMap<>();
+    private final Map<String, Installation> installations = new LinkedHashMap<>();
     private final Map<String, Equipement> equipements = new LinkedHashMap<>();
 
 
@@ -43,6 +44,13 @@ public class DomaineSkiable {
         successeurs.put(point, new ArrayList<>());
     }
 
+    public void ajouterPiste(Piste piste) throws DonneesInvalidesException {
+        if (installations.containsKey(piste.getId())) {
+            throw new DonneesInvalidesException("Identifiant de piste ou remontée en double : " + piste.getId());
+        }
+        installations.put(piste.getId(), piste);
+    }
+
 
     public void ajouterLiaison(Liaison liaison) throws DonneesInvalidesException {
         if (liaisons.containsKey(liaison.getId())) {
@@ -50,6 +58,21 @@ public class DomaineSkiable {
         }
         verifierAppartenance(liaison.getDepart(), liaison.getId());
         verifierAppartenance(liaison.getArrivee(), liaison.getId());
+
+        if (liaison instanceof TronconPiste) {
+            Piste piste = ((TronconPiste) liaison).getPiste();
+            if (installations.get(piste.getId()) != piste) {
+                throw new DonneesInvalidesException("Le tronçon " + liaison.getId()
+                        + " appartient à la piste inconnue " + piste.getId());
+            }
+            piste.ajouterTroncon((TronconPiste) liaison);
+        } else if (liaison instanceof Remontee) {
+            if (installations.containsKey(liaison.getId())) {
+                throw new DonneesInvalidesException("Identifiant de piste ou remontée en double : " + liaison.getId());
+            }
+            installations.put(liaison.getId(), (Remontee) liaison);
+        }
+
         liaisons.put(liaison.getId(), liaison);
         successeurs.get(liaison.getDepart()).add(liaison);
     }
@@ -92,6 +115,19 @@ public class DomaineSkiable {
         return l;
     }
 
+    public Installation getInstallation(String id) throws ElementIntrouvableException {
+        Installation i = (id == null) ? null : installations.get(id.trim());
+        if (i == null) {
+            throw new ElementIntrouvableException("Piste ou remontée inconnue : " + id);
+        }
+        return i;
+    }
+
+
+    public Collection<Installation> getInstallations() {
+        return Collections.unmodifiableCollection(installations.values());
+    }
+
 
     public Equipement getEquipement(String id) throws ElementIntrouvableException {
         Equipement e = (id == null) ? null : equipements.get(id.trim());
@@ -121,9 +157,9 @@ public class DomaineSkiable {
 
     public List<Piste> getPistes() {
         List<Piste> resultat = new ArrayList<>();
-        for (Liaison l : liaisons.values()) {
-            if (l instanceof Piste) {
-                resultat.add((Piste) l);
+        for (Installation i : installations.values()) {
+            if (i instanceof Piste) {
+                resultat.add((Piste) i);
             }
         }
         return resultat;
@@ -131,20 +167,20 @@ public class DomaineSkiable {
 
     public List<Remontee> getRemontees() {
         List<Remontee> resultat = new ArrayList<>();
-        for (Liaison l : liaisons.values()) {
-            if (l instanceof Remontee) {
-                resultat.add((Remontee) l);
+        for (Installation i : installations.values()) {
+            if (i instanceof Remontee) {
+                resultat.add((Remontee) i);
             }
         }
         return resultat;
     }
 
 
-    public List<Liaison> getLiaisonsParEtat(boolean ouvertes) {
-        List<Liaison> resultat = new ArrayList<>();
-        for (Liaison l : liaisons.values()) {
-            if (l.estOuverte() == ouvertes) {
-                resultat.add(l);
+    public List<Installation> getInstallationsParEtat(boolean ouvertes) {
+        List<Installation> resultat = new ArrayList<>();
+        for (Installation i : installations.values()) {
+            if (i.estOuverte() == ouvertes) {
+                resultat.add(i);
             }
         }
         return resultat;

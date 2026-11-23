@@ -6,6 +6,7 @@ import snowride.modele.DomaineSkiable;
 import snowride.modele.Equipement;
 import snowride.modele.Niveau;
 import snowride.modele.Piste;
+import snowride.modele.TronconPiste;
 import snowride.modele.Point;
 import snowride.modele.Remontee;
 import snowride.modele.TypeRemontee;
@@ -38,13 +39,29 @@ public final class DomaineExemple {
         d.ajouterLiaison(new Remontee("R4", "Télésiège des Chalets", v, c, TypeRemontee.TELESIEGE, 900, 5));
 
 
-        d.ajouterLiaison(new Piste("P1", "Rouge directe", p, v, Niveau.ROUGE, 2500, 5));
-        d.ajouterLiaison(new Piste("P2", "Verte des Chalets", p, c, Niveau.VERTE, 2200, 7));
-        d.ajouterLiaison(new Piste("P3", "Bleue du Lac", c, v, Niveau.BLEUE, 1500, 4));
-        d.ajouterLiaison(new Piste("P4", "Noire du Sommet", s, p, Niveau.NOIRE, 1600, 4));
-        d.ajouterLiaison(new Piste("P5", "Rouge des Crêtes", s, p, Niveau.ROUGE, 2400, 6));
-        d.ajouterLiaison(new Piste("P6", "Bleue du Sommet", s, l, Niveau.BLEUE, 2000, 5));
-        d.ajouterLiaison(new Piste("P7", "Bleue du Col", l, c, Niveau.BLEUE, 1800, 4));
+        Piste p1 = new Piste("P1", "Rouge directe", Niveau.ROUGE);
+        Piste p2 = new Piste("P2", "Verte des Chalets", Niveau.VERTE);
+        Piste p3 = new Piste("P3", "Bleue du Lac", Niveau.BLEUE);
+        Piste p4 = new Piste("P4", "Noire du Sommet", Niveau.NOIRE);
+        Piste p5 = new Piste("P5", "Rouge des Crêtes", Niveau.ROUGE);
+        Piste p6 = new Piste("P6", "Bleue du Sommet", Niveau.BLEUE);
+        Piste p7 = new Piste("P7", "Bleue du Col", Niveau.BLEUE);
+
+        d.ajouterPiste(p1);
+        d.ajouterPiste(p2);
+        d.ajouterPiste(p3);
+        d.ajouterPiste(p4);
+        d.ajouterPiste(p5);
+        d.ajouterPiste(p6);
+        d.ajouterPiste(p7);
+
+        d.ajouterLiaison(new TronconPiste("P1-1", p1, p, v, 2500, 5));
+        d.ajouterLiaison(new TronconPiste("P2-1", p2, p, c, 2200, 7));
+        d.ajouterLiaison(new TronconPiste("P3-1", p3, c, v, 1500, 4));
+        d.ajouterLiaison(new TronconPiste("P4-1", p4, s, p, 1600, 4));
+        d.ajouterLiaison(new TronconPiste("P5-1", p5, s, p, 2400, 6));
+        d.ajouterLiaison(new TronconPiste("P6-1", p6, s, l, 2000, 5));
+        d.ajouterLiaison(new TronconPiste("P7-1", p7, l, c, 1800, 4));
 
 
         d.ajouterEquipement(new Equipement("E1", "Salle hors-sac du Village", CategorieEquipement.SALLE_HORS_SAC, v));
