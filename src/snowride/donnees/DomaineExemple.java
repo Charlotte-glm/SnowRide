@@ -32,11 +32,10 @@ public final class DomaineExemple {
         d.ajouterPoint(l);
         d.ajouterPoint(s);
 
-
-        d.ajouterLiaison(new Remontee("R1", "Télécabine du Village", v, p, TypeRemontee.TELECABINE, 1800, 8));
-        d.ajouterLiaison(new Remontee("R2", "Télésiège du Sommet", p, s, TypeRemontee.TELESIEGE, 1400, 7));
-        d.ajouterLiaison(new Remontee("R3", "Téléski du Col", c, l, TypeRemontee.TELESKI, 1200, 6));
-        d.ajouterLiaison(new Remontee("R4", "Télésiège des Chalets", v, c, TypeRemontee.TELESIEGE, 900, 5));
+        d.ajouterLiaison(new Remontee("R1", "Télécabine du Village", v, p, TypeRemontee.TELECABINE, 1800, 8, 2000));
+        d.ajouterLiaison(new Remontee("R2", "Télésiège du Sommet", p, s, TypeRemontee.TELESIEGE, 1400, 7, 1800));
+        d.ajouterLiaison(new Remontee("R3", "Téléski du Col", c, l, TypeRemontee.TELESKI, 1200, 6, 900));
+        d.ajouterLiaison(new Remontee("R4", "Télésiège des Chalets", v, c, TypeRemontee.TELESIEGE, 900, 5, 2400));
 
 
         Piste p1 = new Piste("P1", "Rouge directe", Niveau.ROUGE);

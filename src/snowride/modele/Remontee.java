@@ -4,10 +4,11 @@ public class Remontee extends Liaison implements Installation {
     private final String nom;
     private final TypeRemontee type;
     private boolean ouverte;
+    private int capacite;
 
 
     public Remontee(String id, String nom, Point depart, Point arrivee,
-                    TypeRemontee type, int longueur, double duree) {
+                    TypeRemontee type, int longueur, double duree, int capacite) {
         super(id, depart, arrivee, longueur, duree);
         if (nom == null || nom.isBlank()) {
             throw new IllegalArgumentException("Le nom de la remontée " + id + " ne peut pas être vide");
@@ -20,9 +21,29 @@ public class Remontee extends Liaison implements Installation {
                     + " ne monte pas (départ " + depart.getAltitude()
                     + " m, arrivée " + arrivee.getAltitude() + " m)");
         }
+        verifierCapacite(capacite, id);
         this.nom = nom.trim();
         this.type = type;
         this.ouverte = true;
+        this.capacite = capacite;
+    }
+
+
+    private static void verifierCapacite(int capacite, String id) {
+        if (capacite <= 0) {
+            throw new IllegalArgumentException("Capacité nulle ou négative pour la remontée " + id);
+        }
+    }
+
+
+    public int getCapacite() {
+        return capacite;
+    }
+
+
+    public void setCapacite(int capacite) {
+        verifierCapacite(capacite, getId());
+        this.capacite = capacite;
     }
 
     public TypeRemontee getType() {
@@ -52,5 +73,10 @@ public class Remontee extends Liaison implements Installation {
     @Override
     public void fermer() {
         this.ouverte = false;
+    }
+
+    @Override
+    public String toString() {
+        return super.toString() + ", " + capacite + " skieurs/h";
     }
 }
