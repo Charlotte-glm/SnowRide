@@ -9,7 +9,7 @@ import snowride.modele.Installation;
 import snowride.modele.Liaison;
 import snowride.modele.Point;
 import snowride.modele.Remontee;
-import snowride.modele.algo.FlotMaximal;
+import snowride.modele.domaines.FlotMaximal;
 
 
 public class Main {

@@ -1,4 +1,4 @@
-package snowride.modele.algo;
+package snowride.modele.domaines;
 
 import snowride.modele.DomaineSkiable;
 import snowride.modele.Liaison;
