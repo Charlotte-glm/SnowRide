@@ -1,5 +1,7 @@
 package snowride.modele;
 
+import snowride.modele.algo.CriteresRecherche;
+
 public class Remontee extends Liaison implements Installation {
     private final String nom;
     private final TypeRemontee type;
@@ -73,6 +75,17 @@ public class Remontee extends Liaison implements Installation {
     @Override
     public void fermer() {
         this.ouverte = false;
+    }
+    @Override
+    protected int compterRemontee() {
+        return 1;
+    }
+
+    @Override
+    public boolean estAutorisee(CriteresRecherche criteres) {
+        return estOuverte()
+                && !criteres.estExclu(type)
+                && !criteres.estEvitee(getId());
     }
 
     @Override

@@ -1,7 +1,5 @@
-package snowride.modele.domaines;
+package snowride.modele.algo;
 
-import snowride.modele.Liaison;
-import snowride.modele.Remontee;
 
 public enum Critere {
     DUREE("Le plus rapide"),
@@ -16,15 +14,6 @@ public enum Critere {
 
     public String getLibelle() {
         return libelle;
-    }
-
-
-    public double poids(Liaison l) {
-        return switch (this) {
-            case DUREE -> l.getDuree();
-            case LONGUEUR -> l.getLongueur();
-            case NB_REMONTEES -> (l instanceof Remontee) ? 1 : 0;
-        };
     }
 
     @Override

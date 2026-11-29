@@ -1,6 +1,8 @@
 package snowride.modele;
 
 import java.util.Objects;
+import snowride.modele.algo.Critere;
+import snowride.modele.algo.CriteresRecherche;
 
 public abstract class Liaison {
     private final String id;
@@ -66,6 +68,22 @@ public abstract class Liaison {
 
 
     public abstract String getDescriptionType();
+
+    public double getPoids(Critere critere) {
+        return switch (critere) {
+            case DUREE -> duree;
+            case LONGUEUR -> longueur;
+            case NB_REMONTEES -> compterRemontee();
+        };
+    }
+
+
+    protected int compterRemontee() {
+        return 0;
+    }
+
+
+    public abstract boolean estAutorisee(CriteresRecherche criteres);
 
     @Override
     public boolean equals(Object o) {

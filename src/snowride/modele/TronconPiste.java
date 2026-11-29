@@ -1,5 +1,7 @@
 package snowride.modele;
 
+import snowride.modele.algo.CriteresRecherche;
+
 public class TronconPiste extends Liaison {
     private final Piste piste;
 
@@ -39,5 +41,12 @@ public class TronconPiste extends Liaison {
     @Override
     public String getDescriptionType() {
         return piste.getDescriptionType();
+    }
+
+    @Override
+    public boolean estAutorisee(CriteresRecherche criteres) {
+        return estOuverte()
+                && getNiveau().estAccessiblePour(criteres.getNiveauMax())
+                && !criteres.estEvitee(piste.getId());
     }
 }

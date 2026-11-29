@@ -3,13 +3,19 @@ package snowride;
 import snowride.donnees.DomaineExemple;
 import snowride.exceptions.DonneesInvalidesException;
 import snowride.exceptions.ElementIntrouvableException;
+import snowride.exceptions.AucunItineraireException;
 import snowride.modele.DomaineSkiable;
 import snowride.modele.Equipement;
 import snowride.modele.Installation;
 import snowride.modele.Liaison;
 import snowride.modele.Point;
 import snowride.modele.Remontee;
-import snowride.modele.domaines.FlotMaximal;
+import snowride.modele.algo.FlotMaximal;
+import snowride.modele.Niveau;
+import snowride.modele.TypeRemontee;
+import snowride.modele.algo.Critere;
+import snowride.modele.algo.CriteresRecherche;
+import snowride.modele.algo.Dijkstra;
 
 
 public class Main {
@@ -22,6 +28,9 @@ public class Main {
 
             System.out.println("=== Listes d'adjacence (successeurs de chaque point) ===");
             afficherGraphe(domaine);
+
+            // Tests de Dijkstra
+            testerItineraires(domaine);
 
             // Test du flot maximal
             Point village = domaine.getPoint("V");
@@ -82,5 +91,42 @@ public class Main {
             System.out.print(" " + r.getId() + " " + r.getNom());
         }
         System.out.println();
+    }
+    private static void testerItineraires(DomaineSkiable domaine) throws ElementIntrouvableException {
+        Point sommet = domaine.getPoint("S");
+        Point village = domaine.getPoint("V");
+        Point col = domaine.getPoint("L");
+
+        System.out.println();
+        System.out.println("=== Sommet -> Village, le plus rapide (attendu : P4 + P1 = 9 min) ===");
+        afficherItineraire(domaine, sommet, village, new CriteresRecherche(Critere.DUREE));
+
+        System.out.println();
+        System.out.println("=== Sommet -> Village, pistes bleues max (attendu : P6 + P7 + P3 = 13 min) ===");
+        CriteresRecherche bleues = new CriteresRecherche(Critere.DUREE);
+        bleues.setNiveauMax(Niveau.BLEUE);
+        afficherItineraire(domaine, sommet, village, bleues);
+
+        System.out.println();
+        System.out.println("=== Sommet -> Village en évitant P4 (attendu : P5 + P1 = 11 min) ===");
+        CriteresRecherche sansP4 = new CriteresRecherche(Critere.DUREE);
+        sansP4.eviter("P4");
+        afficherItineraire(domaine, sommet, village, sansP4);
+
+        System.out.println();
+        System.out.println("=== Col -> Sommet sans télésiège (attendu : aucun itinéraire) ===");
+        CriteresRecherche sansTelesiege = new CriteresRecherche(Critere.NB_REMONTEES);
+        sansTelesiege.exclureType(TypeRemontee.TELESIEGE);
+        afficherItineraire(domaine, col, sommet, sansTelesiege);
+    }
+
+
+    private static void afficherItineraire(DomaineSkiable domaine, Point depart, Point arrivee,
+                                           CriteresRecherche criteres) {
+        try {
+            System.out.println(Dijkstra.rechercher(domaine, depart, arrivee, criteres));
+        } catch (AucunItineraireException e) {
+            System.out.println(e.getMessage());
+        }
     }
 }
