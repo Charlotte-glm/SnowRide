@@ -16,6 +16,9 @@ import snowride.modele.TypeRemontee;
 import snowride.modele.algo.Critere;
 import snowride.modele.algo.CriteresRecherche;
 import snowride.modele.algo.Dijkstra;
+import snowride.modele.algo.Accessibilite;
+
+import java.util.Set;
 
 
 public class Main {
@@ -31,6 +34,9 @@ public class Main {
 
             // Tests de Dijkstra
             testerItineraires(domaine);
+
+            // Tests de l'accessibilité (étude des fermetures)
+            testerAccessibilite(domaine);
 
             // Test du flot maximal
             Point village = domaine.getPoint("V");
@@ -128,5 +134,38 @@ public class Main {
         } catch (AucunItineraireException e) {
             System.out.println(e.getMessage());
         }
+    }
+
+    private static void testerAccessibilite(DomaineSkiable domaine) throws ElementIntrouvableException {
+        Point village = domaine.getPoint("V");
+
+        System.out.println();
+        System.out.println("=== Accessibilité depuis le Village ===");
+        System.out.println("Avant fermeture : " + noms(Accessibilite.pointsAccessibles(domaine, village)));
+
+        Installation r1 = domaine.getInstallation("R1");
+        System.out.println("Si on ferme R1, points perdus (attendu : Plateau, Sommet) : "
+                + noms(Accessibilite.pointsPerdus(domaine, village, r1)));
+
+        Installation p7 = domaine.getInstallation("P7");
+        System.out.println("Si on ferme P7, points perdus (attendu : aucun) : "
+                + noms(Accessibilite.pointsPerdus(domaine, village, p7)));
+
+        System.out.println("R1 est-elle toujours ouverte ? " + r1.estOuverte() + " (la simulation ne ferme rien)");
+    }
+
+
+    private static String noms(Set<Point> points) {
+        if (points.isEmpty()) {
+            return "aucun";
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Point p : points) {
+            if (sb.length() > 0) {
+                sb.append(", ");
+            }
+            sb.append(p.getNom());
+        }
+        return sb.toString();
     }
 }
