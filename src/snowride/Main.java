@@ -50,7 +50,7 @@ public class Main {
             System.out.println();
             System.out.println("=== Stratégie : R2 passe à 2400 skieurs/h ===");
             afficherFlot(domaine, new FlotMaximal(domaine, village, sommet));
-            r2.setCapacite(1800);
+            r2.setCapacite(1200);
 
             // Test H3 : fermer une piste ferme tous ses tronçons
             System.out.println();
