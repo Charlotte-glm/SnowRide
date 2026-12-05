@@ -1,10 +1,15 @@
 package snowride.vue;
 
+import java.io.IOException;
+import java.util.Collection;
 import java.util.Scanner;
 import snowride.controleur.ControleurStation;
 import snowride.exceptions.AucunItineraireException;
 import snowride.exceptions.DonneesInvalidesException;
 import snowride.exceptions.ElementIntrouvableException;
+import snowride.modele.Installation;
+import snowride.modele.Point;
+import snowride.modele.Remontee;
 
 /** Menu console de consultation, de recherche et de sélection du domaine. */
 public class MenuConsole {
@@ -23,25 +28,123 @@ public class MenuConsole {
             System.out.println("3. Rechercher le trajet le plus rapide");
             System.out.println("4. Choisir un domaine skiable");
             System.out.println("5. Charger un jeu de test");
+            System.out.println("6. Menu gestionnaire");
             System.out.println("0. Quitter");
             System.out.print("Votre choix : ");
             if (!clavier.hasNextLine()) return;
             switch (clavier.nextLine().trim()) {
                 case "1" -> afficherPoints();
-                case "2" -> station.installationsOuvertes().forEach(i ->
-                        System.out.printf("%s | %s | %s%n", i.getId(), i.getNom(), i.getDescriptionType()));
+                case "2" -> afficherInstallations("Installations ouvertes", station.installationsOuvertes());
                 case "3" -> rechercher();
                 case "4" -> choisirDomaine(false);
                 case "5" -> choisirDomaine(true);
+                case "6" -> menuGestionnaire();
                 case "0" -> { return; }
-                default -> System.out.println("Choisissez un numéro entre 0 et 5.");
+                default -> System.out.println("Choisissez un numéro entre 0 et 6.");
             }
         }
     }
 
     private void afficherPoints() {
-        station.points().forEach(p ->
+        afficherPoints(station.points());
+    }
+
+    private void afficherPoints(Collection<Point> points) {
+        points.forEach(p ->
                 System.out.printf("%s | %s | %d m%n", p.getId(), p.getNom(), p.getAltitude()));
+    }
+
+    private void menuGestionnaire() {
+        while (true) {
+            System.out.println("\nGestionnaire | " + station.nomDuDomaine());
+            System.out.println("1. Consulter l’état du domaine");
+            System.out.println("2. Fermer une piste, une remontée ou un équipement");
+            System.out.println("3. Rouvrir une piste, une remontée ou un équipement");
+            System.out.println("4. Afficher les points accessibles");
+            System.out.println("5. Simuler une fermeture");
+            System.out.println("6. Sauvegarder l’état");
+            System.out.println("0. Revenir au menu principal");
+            String choix = demander("Votre choix : ");
+            if (choix == null || choix.equals("0")) return;
+            try {
+                switch (choix) {
+                    case "1" -> afficherEtat();
+                    case "2" -> changerEtat(false);
+                    case "3" -> changerEtat(true);
+                    case "4" -> afficherPointsAccessibles();
+                    case "5" -> simulerFermeture();
+                    case "6" -> System.out.println("État sauvegardé dans " + station.sauvegarderEtat());
+                    default -> System.out.println("Choisissez un numéro entre 0 et 6.");
+                }
+            } catch (ElementIntrouvableException e) {
+                System.out.println(e.getMessage());
+            } catch (IOException e) {
+                System.out.println("Sauvegarde impossible : " + e.getMessage());
+            }
+        }
+    }
+
+    private void afficherEtat() {
+        afficherInstallations("Installations ouvertes", station.installationsOuvertes());
+        afficherInstallations("Installations fermées", station.installationsFermees());
+        System.out.println("Équipements :");
+        if (station.equipements().isEmpty()) {
+            System.out.println("  Aucun équipement.");
+        }
+        station.equipements().forEach(e -> System.out.printf("  %s | %s | %s | %s%n",
+                e.getId(), e.getNom(), e.getPoint().getNom(),
+                e.estDisponible() ? "ouvert" : "fermé"));
+    }
+
+    private void afficherInstallations(String titre, Collection<Installation> installations) {
+        System.out.printf("%s (%d) :%n", titre, installations.size());
+        if (installations.isEmpty()) {
+            System.out.println("  Aucune installation.");
+        }
+        for (Installation installation : installations) {
+            System.out.printf("  %s | %s | %s", installation.getId(), installation.getNom(),
+                    installation.getDescriptionType());
+            if (installation instanceof Remontee remontee) {
+                System.out.printf(" | %d skieurs/h", remontee.getCapacite());
+            }
+            System.out.println();
+        }
+    }
+
+    private void changerEtat(boolean ouvrir) throws ElementIntrouvableException {
+        String id = demander("Identifiant de l’élément (ex. P4, R1 ou E3) : ");
+        if (id == null) return;
+        String nom = station.modifierEtat(id, ouvrir);
+        System.out.println(nom + (ouvrir ? " : état ouvert." : " : état fermé."));
+    }
+
+    private void afficherPointsAccessibles() throws ElementIntrouvableException {
+        afficherPoints();
+        String depart = demander("Identifiant du départ : ");
+        if (depart == null) return;
+        var accessibles = station.pointsAccessibles(depart);
+        System.out.printf("Points accessibles (%d) :%n", accessibles.size());
+        afficherPoints(accessibles);
+    }
+
+    private void simulerFermeture() throws ElementIntrouvableException {
+        afficherPoints();
+        String depart = demander("Identifiant du départ : ");
+        if (depart == null) return;
+        String id = demander("Identifiant de la piste ou remontée à simuler : ");
+        if (id == null) return;
+        var perdus = station.simulerFermeture(depart, id);
+        if (perdus.isEmpty()) {
+            System.out.println("Aucun point ne devient inaccessible.");
+        } else {
+            System.out.printf("Points qui deviendraient inaccessibles (%d) :%n", perdus.size());
+            afficherPoints(perdus);
+        }
+    }
+
+    private String demander(String message) {
+        System.out.print(message);
+        return clavier.hasNextLine() ? clavier.nextLine().trim() : null;
     }
 
     private void choisirDomaine(boolean jeuDeTest) {
