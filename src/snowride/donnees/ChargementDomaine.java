@@ -26,14 +26,11 @@ import snowride.modele.Point;
 import snowride.modele.Remontee;
 import snowride.modele.TronconPiste;
 import snowride.modele.TypeRemontee;
+import snowride.modele.algo.AnalyseCapacite.GroupeSkieurs;
 
 /** Lit et valide les fichiers CSV d'un domaine skiable. */
 public final class ChargementDomaine {
     private ChargementDomaine() {
-    }
-
-    /** Groupe de skieurs effectuant un même trajet pendant l'heure étudiée. */
-    public record GroupeSkieurs(Point depart, Point arrivee, int nombre) {
     }
 
     /** Domaine et groupes chargés à partir d'un même dossier. */

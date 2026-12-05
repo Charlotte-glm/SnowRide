@@ -13,8 +13,10 @@ import snowride.modele.Niveau;
 import snowride.modele.Point;
 import snowride.modele.Remontee;
 import snowride.modele.TypeRemontee;
+import snowride.modele.algo.AnalyseCapacite;
 import snowride.modele.algo.Critere;
 import snowride.modele.algo.CriteresRecherche;
+import snowride.modele.algo.FlotMaximal;
 
 /** Menu console de consultation, de recherche et de sélection du domaine. */
 public class MenuConsole {
@@ -72,6 +74,7 @@ public class MenuConsole {
             System.out.println("4. Afficher les points accessibles");
             System.out.println("5. Simuler une fermeture");
             System.out.println("6. Sauvegarder l’état");
+            System.out.println("7. Capacités et saturation des remontées");
             System.out.println("0. Revenir au menu principal");
             String choix = demander("Votre choix : ");
             if (choix == null || choix.equals("0")) return;
@@ -83,7 +86,8 @@ public class MenuConsole {
                     case "4" -> afficherPointsAccessibles();
                     case "5" -> simulerFermeture();
                     case "6" -> System.out.println("État sauvegardé dans " + station.sauvegarderEtat());
-                    default -> System.out.println("Choisissez un numéro entre 0 et 6.");
+                    case "7" -> menuCapacite();
+                    default -> System.out.println("Choisissez un numéro entre 0 et 7.");
                 }
             } catch (ElementIntrouvableException e) {
                 System.out.println(e.getMessage());
@@ -103,6 +107,100 @@ public class MenuConsole {
         station.equipements().forEach(e -> System.out.printf("  %s | %s | %s | %s%n",
                 e.getId(), e.getNom(), e.getPoint().getNom(),
                 e.estDisponible() ? "ouvert" : "fermé"));
+    }
+
+    private void menuCapacite() {
+        while (true) {
+            System.out.println("\nCapacités | " + station.nomDuDomaine());
+            System.out.println("1. Calculer le flot maximal et repérer les goulots");
+            System.out.println("2. Analyser la charge des remontées");
+            System.out.println("3. Simuler une nouvelle capacité");
+            System.out.println("4. Simuler une remontée parallèle");
+            System.out.println("0. Revenir au menu gestionnaire");
+            String choix = demander("Votre choix : ");
+            if (choix == null || choix.equals("0")) return;
+            try {
+                switch (choix) {
+                    case "1" -> demanderFlot();
+                    case "2" -> afficherCharges(station.bilanCapacite());
+                    case "3" -> simulerCapacite(false);
+                    case "4" -> simulerCapacite(true);
+                    default -> System.out.println("Choisissez un numéro entre 0 et 4.");
+                }
+            } catch (NumberFormatException e) {
+                System.out.println("Saisis une capacité entière, en skieurs par heure.");
+            } catch (ElementIntrouvableException | DonneesInvalidesException | IllegalArgumentException e) {
+                System.out.println(e.getMessage());
+            }
+        }
+    }
+
+    private void demanderFlot() throws ElementIntrouvableException {
+        afficherPoints();
+        String depart = demander("Identifiant du départ : ");
+        if (depart == null) return;
+        String arrivee = demander("Identifiant de l’arrivée : ");
+        if (arrivee == null) return;
+        afficherFlot(station.flotMaximal(depart, arrivee));
+    }
+
+    private void afficherFlot(FlotMaximal flot) {
+        if (flot.estIllimite()) {
+            System.out.println("Flot maximal illimité dans le modèle : un trajet existe uniquement par les pistes.");
+            return;
+        }
+        System.out.printf("Flot maximal : %d skieurs/h%n", flot.getValeur());
+        if (flot.getValeur() == 0) {
+            System.out.println("Aucun trajet ouvert entre ces deux points.");
+            return;
+        }
+        System.out.println("Goulots d’étranglement dans la coupe minimale :");
+        for (Remontee remontee : flot.getCoupeMinimale()) {
+            System.out.printf("  %s | %s | %.0f %% du débit de la remontée utilisé%n",
+                    remontee.getId(), remontee.getNom(), 100.0 * flot.getTauxSaturation(remontee));
+        }
+    }
+
+    private void afficherCharges(AnalyseCapacite.Bilan bilan) {
+        if (bilan.charges().isEmpty()) {
+            System.out.println("Aucun flux à analyser. Charge un domaine avec un fichier flux.csv renseigné.");
+            return;
+        }
+        System.out.println("Charge estimée à partir des itinéraires les plus rapides :");
+        for (var charge : bilan.charges()) {
+            double taux = charge.pourcentage();
+            String etat = !charge.ouverte() ? "fermée"
+                    : taux >= 100 ? "saturée"
+                    : taux >= 80 ? "à surveiller"
+                    : "disponible";
+            System.out.printf("  %s | %s | %d / %d skieurs/h | %.0f %% | %s%n",
+                    charge.id(), charge.nom(), charge.skieurs(), charge.capacite(), taux, etat);
+        }
+        for (var groupe : bilan.groupesSansItineraire()) {
+            System.out.printf("  Aucun itinéraire ouvert de %s à %s pour %d skieurs/h.%n",
+                    groupe.depart().getNom(), groupe.arrivee().getNom(), groupe.nombre());
+        }
+    }
+
+    private void simulerCapacite(boolean parallele)
+            throws ElementIntrouvableException, DonneesInvalidesException {
+        afficherPoints();
+        String depart = demander("Identifiant du départ : ");
+        if (depart == null) return;
+        String arrivee = demander("Identifiant de l’arrivée : ");
+        if (arrivee == null) return;
+        String id = demander("Identifiant de la remontée (ex. R2) : ");
+        if (id == null) return;
+        String valeur = demander(parallele ? "Capacité de la ligne parallèle (skieurs/h) : "
+                : "Nouvelle capacité de la remontée (skieurs/h) : ");
+        if (valeur == null) return;
+        var simulation = station.simulerCapacite(depart, arrivee, id, Integer.parseInt(valeur), parallele);
+        System.out.println("État actuel");
+        afficherFlot(simulation.flotAvant());
+        afficherCharges(simulation.chargeAvant());
+        System.out.println("Scénario simulé");
+        afficherFlot(simulation.flotApres());
+        afficherCharges(simulation.chargeApres());
     }
 
     private void afficherInstallations(String titre, Collection<Installation> installations) {

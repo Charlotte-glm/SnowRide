@@ -16,6 +16,7 @@ import snowride.exceptions.DonneesInvalidesException;
 import snowride.exceptions.ElementIntrouvableException;
 import snowride.modele.*;
 import snowride.modele.algo.*;
+import snowride.modele.algo.AnalyseCapacite.GroupeSkieurs;
 
 /** Opérations disponibles depuis le menu de la station. */
 public class ControleurStation {
@@ -23,6 +24,7 @@ public class ControleurStation {
     private static final Path DOSSIER_ESSAIS = Path.of("essais");
     private DomaineSkiable domaine;
     private Path dossierActif;
+    private List<GroupeSkieurs> groupes = List.of();
 
     public ControleurStation(DomaineSkiable domaine) {
         this.domaine = domaine;
@@ -80,6 +82,42 @@ public class ControleurStation {
         return Accessibilite.pointsPerdus(domaine, trouverPoint(depart), domaine.getInstallation(id));
     }
 
+    /** Calcule le débit horaire maximal et les remontées de la coupe minimale. */
+    public FlotMaximal flotMaximal(String depart, String arrivee) throws ElementIntrouvableException {
+        return new FlotMaximal(domaine, trouverPoint(depart), trouverPoint(arrivee));
+    }
+
+    /** Analyse les demandes du fichier flux.csv sur le réseau actuellement ouvert. */
+    public AnalyseCapacite.Bilan bilanCapacite() {
+        return bilanCapacite(domaine);
+    }
+
+    private AnalyseCapacite.Bilan bilanCapacite(DomaineSkiable reseau) {
+        if (groupes.isEmpty()) {
+            return new AnalyseCapacite.Bilan(List.of(), List.of());
+        }
+        return AnalyseCapacite.calculerCharges(reseau, groupes);
+    }
+
+    /** Résultats avant et après un changement de capacité simulé. */
+    public record SimulationCapacite(FlotMaximal flotAvant, FlotMaximal flotApres,
+                                    AnalyseCapacite.Bilan chargeAvant, AnalyseCapacite.Bilan chargeApres) {
+    }
+
+    /** Compare un trajet et la charge horaire avant et après une modification hypothétique. */
+    public SimulationCapacite simulerCapacite(String depart, String arrivee, String id, int capacite,
+                                              boolean parallele)
+            throws ElementIntrouvableException, DonneesInvalidesException {
+        Point source = trouverPoint(depart);
+        Point destination = trouverPoint(arrivee);
+        if (!(domaine.getInstallation(id) instanceof Remontee remontee)) {
+            throw new IllegalArgumentException("Choisis l’identifiant d’une remontée.");
+        }
+        DomaineSkiable scenario = AnalyseCapacite.simuler(domaine, remontee, capacite, parallele);
+        return new SimulationCapacite(new FlotMaximal(domaine, source, destination),
+                new FlotMaximal(scenario, source, destination), bilanCapacite(domaine), bilanCapacite(scenario));
+    }
+
     /** Sauvegarde les états du dernier domaine chargé depuis des CSV. */
     public Path sauvegarderEtat() throws IOException {
         if (dossierActif == null) {
@@ -128,8 +166,9 @@ public class ControleurStation {
         Path dossier = racine.resolve(nom);
         var chargement = ChargementDomaine.charger(dossier);
         domaine = chargement.domaine();
+        groupes = chargement.groupes();
         dossierActif = dossier;
-        return chargement.groupes().size();
+        return groupes.size();
     }
 
     /** Recherche le trajet le plus rapide entre deux identifiants de point. */
