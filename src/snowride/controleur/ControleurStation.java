@@ -135,8 +135,31 @@ public class ControleurStation {
     /** Recherche le trajet le plus rapide entre deux identifiants de point. */
     public Itineraire trajetRapide(String depart, String arrivee)
             throws ElementIntrouvableException, AucunItineraireException {
-        return Dijkstra.rechercher(domaine, trouverPoint(depart), trouverPoint(arrivee),
-                new CriteresRecherche(Critere.DUREE));
+        return rechercherItineraire(depart, arrivee, new CriteresRecherche(Critere.DUREE));
+    }
+
+    /** Applique les filtres choisis et calcule l’itinéraire selon le critère demandé. */
+    public Itineraire rechercherItineraire(String depart, String arrivee, CriteresRecherche criteres)
+            throws ElementIntrouvableException, AucunItineraireException {
+        return Dijkstra.rechercher(domaine, trouverPoint(depart), trouverPoint(arrivee), criteres);
+    }
+
+    /** Recherche une glisse selon le nombre de descentes et les contraintes demandées. */
+    public Itineraire rechercherParcours(String depart, CriteresRecherche criteres)
+            throws ElementIntrouvableException, AucunItineraireException {
+        return ParcoursGlisse.rechercher(domaine, trouverPoint(depart), criteres);
+    }
+
+    /** Ajoute l'identifiant d'une piste ou d’une remontée existante aux éléments à éviter. */
+    public void ajouterInstallationAEviter(CriteresRecherche criteres, String id)
+            throws ElementIntrouvableException {
+        Installation installation;
+        try {
+            installation = domaine.getInstallation(id);
+        } catch (ElementIntrouvableException e) {
+            installation = domaine.getInstallation(id.toUpperCase(Locale.ROOT));
+        }
+        criteres.eviter(installation.getId());
     }
 
     private Point trouverPoint(String id) throws ElementIntrouvableException {

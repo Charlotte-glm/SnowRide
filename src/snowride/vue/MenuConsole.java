@@ -2,14 +2,19 @@ package snowride.vue;
 
 import java.io.IOException;
 import java.util.Collection;
+import java.util.Locale;
 import java.util.Scanner;
 import snowride.controleur.ControleurStation;
 import snowride.exceptions.AucunItineraireException;
 import snowride.exceptions.DonneesInvalidesException;
 import snowride.exceptions.ElementIntrouvableException;
 import snowride.modele.Installation;
+import snowride.modele.Niveau;
 import snowride.modele.Point;
 import snowride.modele.Remontee;
+import snowride.modele.TypeRemontee;
+import snowride.modele.algo.Critere;
+import snowride.modele.algo.CriteresRecherche;
 
 /** Menu console de consultation, de recherche et de sélection du domaine. */
 public class MenuConsole {
@@ -29,6 +34,8 @@ public class MenuConsole {
             System.out.println("4. Choisir un domaine skiable");
             System.out.println("5. Charger un jeu de test");
             System.out.println("6. Menu gestionnaire");
+            System.out.println("7. Rechercher un itinéraire avec des critères");
+            System.out.println("8. Rechercher un parcours de glisse");
             System.out.println("0. Quitter");
             System.out.print("Votre choix : ");
             if (!clavier.hasNextLine()) return;
@@ -39,8 +46,10 @@ public class MenuConsole {
                 case "4" -> choisirDomaine(false);
                 case "5" -> choisirDomaine(true);
                 case "6" -> menuGestionnaire();
+                case "7" -> rechercherAvecCriteres();
+                case "8" -> rechercherGlisse();
                 case "0" -> { return; }
-                default -> System.out.println("Choisissez un numéro entre 0 et 6.");
+                default -> System.out.println("Choisissez un numéro entre 0 et 8.");
             }
         }
     }
@@ -195,5 +204,99 @@ public class MenuConsole {
         } catch (ElementIntrouvableException | AucunItineraireException e) {
             System.out.println(e.getMessage());
         }
+    }
+
+    private void rechercherAvecCriteres() {
+        afficherPoints();
+        String depart = demander("Identifiant du départ : ");
+        if (depart == null) return;
+        String arrivee = demander("Identifiant de l’arrivée : ");
+        if (arrivee == null) return;
+        String choix = demander("Critère (1 = durée, 2 = distance, 3 = moins de remontées) [1] : ");
+        if (choix == null) return;
+
+        try {
+            Critere objectif = switch (choix) {
+                case "", "1" -> Critere.DUREE;
+                case "2" -> Critere.LONGUEUR;
+                case "3" -> Critere.NB_REMONTEES;
+                default -> throw new IllegalArgumentException("Choisis un critère entre 1 et 3.");
+            };
+            CriteresRecherche criteres = new CriteresRecherche(objectif);
+            if (lireFiltres(criteres)) {
+                System.out.println(station.rechercherItineraire(depart, arrivee, criteres));
+            }
+        } catch (IllegalArgumentException | ElementIntrouvableException | AucunItineraireException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    private void rechercherGlisse() {
+        afficherPoints();
+        String depart = demander("Identifiant du départ : ");
+        if (depart == null) return;
+        String nombre = demander("Nombre de descentes : ");
+        if (nombre == null) return;
+        String retour = demander("Retour au départ ? (o/n) [n] : ");
+        if (retour == null) return;
+        String duree = demander("Durée maximale en minutes [Entrée = aucune limite] : ");
+        if (duree == null) return;
+        String longueur = demander("Longueur minimale par descente en mètres [Entrée = aucune] : ");
+        if (longueur == null) return;
+
+        try {
+            CriteresRecherche criteres = new CriteresRecherche(Critere.DUREE);
+            criteres.setNbDescentes(Integer.parseInt(nombre));
+            criteres.setRetourAuDepart(switch (retour.toLowerCase(Locale.ROOT)) {
+                case "o", "oui" -> true;
+                case "", "n", "non" -> false;
+                default -> throw new IllegalArgumentException("Réponds par o ou n pour le retour au départ.");
+            });
+            if (!duree.isEmpty()) {
+                double limite = Double.parseDouble(duree.replace(',', '.'));
+                if (!Double.isFinite(limite)) {
+                    throw new IllegalArgumentException("Saisis une durée maximale en minutes.");
+                }
+                criteres.setDureeMax(limite);
+            }
+            if (!longueur.isEmpty()) {
+                criteres.setLongueurMinDescente(Integer.parseInt(longueur));
+            }
+            if (lireFiltres(criteres)) {
+                var parcours = station.rechercherParcours(depart, criteres);
+                System.out.println("Parcours de glisse : " + criteres.getNbDescentes() + " descente(s).");
+                System.out.println(parcours);
+            }
+        } catch (NumberFormatException e) {
+            System.out.println("Saisis un nombre valide pour les descentes, la durée ou la longueur.");
+        } catch (IllegalArgumentException | ElementIntrouvableException | AucunItineraireException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    private boolean lireFiltres(CriteresRecherche criteres) throws ElementIntrouvableException {
+        String niveau = demander("Niveau maximum (VERTE, BLEUE, ROUGE, NOIRE) [NOIRE] : ");
+        if (niveau == null) return false;
+        if (!niveau.isEmpty()) {
+            criteres.setNiveauMax(Niveau.depuisTexte(niveau));
+        }
+
+        String types = demander("Remontées à exclure (TELESKI, TELESIEGE, TELECABINE, TELEPHERIQUE, TAPIS)"
+                + " [Entrée = aucun type] : ");
+        if (types == null) return false;
+        if (!types.isEmpty()) {
+            for (String type : types.split("[,;\\s]+")) {
+                criteres.exclureType(TypeRemontee.depuisTexte(type));
+            }
+        }
+
+        String ids = demander("Pistes ou remontées à éviter (ex. P4, R1) [Entrée = aucune] : ");
+        if (ids == null) return false;
+        if (!ids.isEmpty()) {
+            for (String id : ids.split("[,;\\s]+")) {
+                station.ajouterInstallationAEviter(criteres, id);
+            }
+        }
+        return true;
     }
 }

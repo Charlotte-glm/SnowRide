@@ -14,6 +14,7 @@ public class CriteresRecherche {
     private final Set<TypeRemontee> typesExclus = EnumSet.noneOf(TypeRemontee.class);
     private final Set<String> liaisonsEvitees = new HashSet<>();
     private int nbDescentes = 1;
+    private int longueurMinDescente;
     private double dureeMax = Double.POSITIVE_INFINITY;
     private boolean retourAuDepart = false;
 
@@ -88,9 +89,20 @@ public class CriteresRecherche {
         return dureeMax;
     }
 
+    public int getLongueurMinDescente() {
+        return longueurMinDescente;
+    }
+
+    /** Fixe la longueur minimale de chaque descente en mètres. Zéro désactive la limite. */
+    public void setLongueurMinDescente(int longueurMinDescente) {
+        if (longueurMinDescente < 0) {
+            throw new IllegalArgumentException("La longueur minimale doit être positive ou nulle.");
+        }
+        this.longueurMinDescente = longueurMinDescente;
+    }
 
     public void setDureeMax(double dureeMax) {
-        if (dureeMax <= 0) {
+        if (!(dureeMax > 0)) {
             throw new IllegalArgumentException("La durée maximale doit être positive");
         }
         this.dureeMax = dureeMax;
