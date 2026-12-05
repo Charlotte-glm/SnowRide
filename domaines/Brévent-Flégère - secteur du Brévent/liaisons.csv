@@ -1,0 +1,4 @@
+identifiant;nature;depart;arrivee;longueur;duree;piste;ordre;nom;type;capaciteHoraire
+T1;REMONTEE;CH;PL;2700;10;;;Télécabine de Planpraz;TELECABINE;1600
+T2;REMONTEE;PL;BR;1500;5;;;Téléphérique du Brévent;TELEPHERIQUE;900
+B1-1;TRONCON;BR;PL;2300;8;B1;1;;;

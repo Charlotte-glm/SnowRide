@@ -1,0 +1,5 @@
+identifiant;nature;depart;arrivee;longueur;duree;piste;ordre;nom;type;capaciteHoraire
+R1;REMONTEE;B;M;1500;7;;;Télésiège d’accès;TELESIEGE;1200
+R2;REMONTEE;M;H;950;5;;;Téléski du secteur haut;TELESKI;800
+P1-1;TRONCON;M;B;1900;4;P1;1;;;
+P2-1;TRONCON;H;M;1200;3;P2;1;;;

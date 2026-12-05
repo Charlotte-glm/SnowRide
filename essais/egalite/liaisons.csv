@@ -1,0 +1,12 @@
+identifiant;nature;depart;arrivee;longueur;duree;piste;ordre;nom;type;capaciteHoraire
+R1;REMONTEE;V;P;1800;8;;;Télécabine du Village;TELECABINE;2000
+R2;REMONTEE;P;S;1400;7;;;Télésiège du Sommet;TELESIEGE;1200
+R3;REMONTEE;C;L;1200;6;;;Téléski du Col;TELESKI;600
+R4;REMONTEE;V;C;900;5;;;Télésiège des Chalets;TELESIEGE;1500
+P1-1;TRONCON;P;V;2500;5;P1;1;;;
+P2-1;TRONCON;P;C;2200;7;P2;1;;;
+P3-1;TRONCON;C;V;1500;4;P3;1;;;
+P4-1;TRONCON;S;P;1600;4;P4;1;;;
+P5-1;TRONCON;S;P;2400;4;P5;1;;;
+P6-1;TRONCON;S;L;2000;5;P6;1;;;
+P7-1;TRONCON;L;C;1800;4;P7;1;;;
