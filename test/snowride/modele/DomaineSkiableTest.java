@@ -94,4 +94,100 @@ class DomaineSkiableTest {
         assertTrue(domaine.getInstallationsParEtat(false).contains(domaine.getInstallation("R1")));
         assertFalse(domaine.getInstallationsParEtat(true).contains(domaine.getInstallation("R1")));
     }
+
+    @Test
+    @DisplayName("Un nouveau point est ajouté au domaine")
+    void ajoutPoint() throws DonneesInvalidesException, ElementIntrouvableException {
+        Point nouveau = new Point("N", "Nouveau point", 2100);
+
+        domaine.ajouterPoint(nouveau);
+
+        assertEquals(6, domaine.getNbPoints());
+        assertTrue(domaine.getPoints().contains(nouveau));
+        assertEquals("Nouveau point", domaine.getPoint("N").getNom());
+    }
+
+    @Test
+    @DisplayName("Une piste et ses tronçons sont ajoutés au domaine")
+    void ajoutPisteEtTroncons() throws DonneesInvalidesException, ElementIntrouvableException {
+        Point sommet = domaine.getPoint("S");
+        Point col = domaine.getPoint("L");
+        Point village = domaine.getPoint("V");
+
+        Piste nouvellePiste = new Piste("P8", "Nouvelle piste", Niveau.ROUGE);
+        domaine.ajouterPiste(nouvellePiste);
+
+        TronconPiste troncon1 =
+                new TronconPiste("P8-1", nouvellePiste, sommet, col, 1000, 4);
+        TronconPiste troncon2 =
+                new TronconPiste("P8-2", nouvellePiste, col, village, 1500, 6);
+
+        domaine.ajouterLiaison(troncon1);
+        domaine.ajouterLiaison(troncon2);
+
+        assertTrue(domaine.getInstallations().contains(nouvellePiste));
+        assertEquals(2, nouvellePiste.getTroncons().size());
+        assertTrue(domaine.getLiaisons().contains(troncon1));
+        assertTrue(domaine.getLiaisons().contains(troncon2));
+        assertEquals(sommet, troncon1.getDepart());
+        assertEquals(col, troncon1.getArrivee());
+        assertEquals(col, troncon2.getDepart());
+        assertEquals(village, troncon2.getArrivee());
+    }
+
+    @Test
+    @DisplayName("Une nouvelle remontée est ajoutée au domaine")
+    void ajoutRemontee() throws DonneesInvalidesException, ElementIntrouvableException {
+        Point village = domaine.getPoint("V");
+        Point sommet = domaine.getPoint("S");
+
+        Remontee nouvelleRemontee = new Remontee(
+                "R5", "Nouvelle remontée", village, sommet,
+                TypeRemontee.TELECABINE, 2000, 8, 1500
+        );
+
+        domaine.ajouterLiaison(nouvelleRemontee);
+
+        assertTrue(domaine.getInstallations().contains(nouvelleRemontee));
+        assertTrue(domaine.getLiaisons().contains(nouvelleRemontee));
+        assertEquals(village, nouvelleRemontee.getDepart());
+        assertEquals(sommet, nouvelleRemontee.getArrivee());
+        assertEquals(1500, nouvelleRemontee.getCapacite());
+    }
+
+    @Test
+    @DisplayName("Les pistes parallèles entre deux points sont conservées séparément")
+    void liaisonsParalleles() throws ElementIntrouvableException {
+        Point sommet = domaine.getPoint("S");
+        Point plateau = domaine.getPoint("P");
+
+        Liaison p4 = domaine.getLiaison("P4-1");
+        Liaison p5 = domaine.getLiaison("P5-1");
+
+        List<Liaison> successeurs = domaine.getSuccesseurs(sommet);
+
+        assertEquals(plateau, p4.getArrivee());
+        assertEquals(plateau, p5.getArrivee());
+        assertTrue(successeurs.contains(p4));
+        assertTrue(successeurs.contains(p5));
+        assertEquals("P4-1", p4.getId());
+        assertEquals("P5-1", p5.getId());
+    }
+
+    @Test
+    @DisplayName("Seules les liaisons ouvertes sont récupérées")
+    void liaisonsOuvertes() throws ElementIntrouvableException {
+        // On ferme une remontée du domaine
+        Remontee remontee = (Remontee) domaine.getInstallation("R1");
+        remontee.fermer();
+
+        // On récupère les liaisons ouvertes
+        List<Liaison> liaisonsOuvertes = domaine.getLiaisonsOuvertes();
+
+        // R1 ne doit plus apparaître dans la liste
+        assertFalse(liaisonsOuvertes.contains(remontee));
+
+        // Les autres liaisons ouvertes doivent toujours être présentes
+        assertEquals(domaine.getNbLiaisons() - 1, liaisonsOuvertes.size());
+    }
 }

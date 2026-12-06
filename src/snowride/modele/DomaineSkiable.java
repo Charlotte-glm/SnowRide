@@ -186,6 +186,18 @@ public class DomaineSkiable {
         return resultat;
     }
 
+    public List<Liaison> getLiaisonsOuvertes() {
+        List<Liaison> resultat = new ArrayList<>();
+
+        for (Liaison liaison : liaisons.values()) {
+            if (liaison.estOuverte()) {
+                resultat.add(liaison);
+            }
+        }
+
+        return resultat;
+    }
+
     public int getNbPoints() {
         return points.size();
     }
