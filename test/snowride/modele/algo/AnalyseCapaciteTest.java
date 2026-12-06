@@ -8,17 +8,13 @@ import snowride.donnees.DomaineExemple;
 import snowride.exceptions.DonneesInvalidesException;
 import snowride.exceptions.ElementIntrouvableException;
 import snowride.modele.DomaineSkiable;
-import snowride.modele.Installation;
 import snowride.modele.Point;
 import snowride.modele.Piste;
 import snowride.modele.Remontee;
 
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class AnalyseCapaciteTest {
 
@@ -59,6 +55,12 @@ class AnalyseCapaciteTest {
         assertEquals(700L, charge(bilan, "R3").skieurs());
         assertEquals(700L, charge(bilan, "R4").skieurs());
         assertTrue(bilan.groupesSansItineraire().isEmpty());
+
+        // TS-09 : vérifier les pourcentages de capacité utilisés
+        assertEquals(50.0, charge(bilan, "R1").pourcentage(), 0.01);
+        assertEquals(83.33, charge(bilan, "R2").pourcentage(), 0.01);
+        assertEquals(116.67, charge(bilan, "R3").pourcentage(), 0.01);
+        assertEquals(46.67, charge(bilan, "R4").pourcentage(), 0.01);
     }
 
     @Test
@@ -152,5 +154,41 @@ class AnalyseCapaciteTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> AnalyseCapacite.simuler(domaine, r2, -500, false));
+    }
+
+    // TS-10 : augmenter la capacité de R3 à 1200 skieurs/h
+    @Test
+    @DisplayName("Augmenter la capacité de R3 réduit son taux d'utilisation à 58 %")
+    void augmenterCapaciteR3()
+            throws ElementIntrouvableException, DonneesInvalidesException {
+
+        Remontee r3 = (Remontee) domaine.getInstallation("R3");
+
+        DomaineSkiable scenario =
+                AnalyseCapacite.simuler(domaine, r3, 1200, false);
+
+        List<AnalyseCapacite.GroupeSkieurs> groupes = List.of(
+                new AnalyseCapacite.GroupeSkieurs(
+                        scenario.getPoint("V"),
+                        scenario.getPoint("S"),
+                        1000
+                ),
+                new AnalyseCapacite.GroupeSkieurs(
+                        scenario.getPoint("V"),
+                        scenario.getPoint("L"),
+                        700
+                )
+        );
+
+        AnalyseCapacite.Bilan bilan =
+                AnalyseCapacite.calculerCharges(scenario, groupes);
+
+        assertEquals(700L, charge(bilan, "R3").skieurs());
+        assertEquals(1200,
+                ((Remontee) scenario.getInstallation("R3")).getCapacite());
+        assertEquals(58.33, charge(bilan, "R3").pourcentage(), 0.01);
+
+        // Vérifier que le domaine initial n'a pas été modifié
+        assertEquals(600, r3.getCapacite());
     }
 }

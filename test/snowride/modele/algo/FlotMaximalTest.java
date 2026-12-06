@@ -1,3 +1,4 @@
+
 package snowride.modele.algo;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -18,12 +19,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests du flot maximal et de la détection des goulots (nouveau besoin client).
- * Capacités du rendu 3 : R1 = 2000, R2 = 1200, R3 = 600, R4 = 1500 skieurs/h.
+ * Capacités : R1 = 2000, R2 = 1200, R3 = 600, R4 = 1500 skieurs/h.
  */
 class FlotMaximalTest {
 
     private DomaineSkiable domaine;
     private Point village;
+    private Point chalets;
     private Point col;
     private Point sommet;
 
@@ -31,6 +33,7 @@ class FlotMaximalTest {
     void setUp() throws DonneesInvalidesException, ElementIntrouvableException {
         domaine = DomaineExemple.creer();
         village = domaine.getPoint("V");
+        chalets = domaine.getPoint("C");
         col = domaine.getPoint("L");
         sommet = domaine.getPoint("S");
     }
@@ -49,7 +52,7 @@ class FlotMaximalTest {
     }
 
     @Test
-    @DisplayName("Village -> Col : 1800 skieurs/h, goulots R2 et R3 (rendu 3)")
+    @DisplayName("Village -> Col : 1800 skieurs/h, goulots R2 et R3")
     void villageCol() {
         FlotMaximal flot = new FlotMaximal(domaine, village, col);
         assertEquals(1800L, flot.getValeur());
@@ -89,6 +92,44 @@ class FlotMaximalTest {
     @Test
     @DisplayName("Source = puits : refusé (cas limite)")
     void sourceEgalePuits() {
-        assertThrows(IllegalArgumentException.class, () -> new FlotMaximal(domaine, village, village));
+        assertThrows(IllegalArgumentException.class,
+                () -> new FlotMaximal(domaine, village, village));
+    }
+
+    // TS-07 : coupe minimale composée de R1 et R4
+    @Test
+    @DisplayName("Village -> Chalets : 3500 skieurs/h, goulots R1 et R4")
+    void villageChalets() {
+        FlotMaximal flot = new FlotMaximal(domaine, village, chalets);
+
+        assertEquals(3500L, flot.getValeur());
+        assertEquals(
+                List.of("R1", "R4"),
+                ids(flot.getCoupeMinimale())
+        );
+    }
+
+    // TS-08 : ajout d'une remontée parallèle R3bis
+    @Test
+    @DisplayName("Ajouter R3bis : flot de 2400 skieurs/h et trois goulots")
+    void ajouterRemonteeParalleleR3()
+            throws ElementIntrouvableException, DonneesInvalidesException {
+
+        Remontee r3 = (Remontee) domaine.getInstallation("R3");
+
+        DomaineSkiable scenario =
+                AnalyseCapacite.simuler(domaine, r3, 600, true);
+
+        Point villageScenario = scenario.getPoint("V");
+        Point colScenario = scenario.getPoint("L");
+
+        FlotMaximal flot =
+                new FlotMaximal(scenario, villageScenario, colScenario);
+
+        assertEquals(2400L, flot.getValeur());
+        assertEquals(
+                List.of("R2", "R3", "R3bis"),
+                ids(flot.getCoupeMinimale())
+        );
     }
 }

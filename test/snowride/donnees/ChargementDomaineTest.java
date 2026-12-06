@@ -8,8 +8,11 @@ import org.junit.jupiter.api.io.TempDir;
 import snowride.exceptions.DonneesInvalidesException;
 import snowride.modele.DomaineSkiable;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -17,6 +20,43 @@ class ChargementDomaineTest {
 
     @TempDir
     Path dossierTemporaire;
+
+    private Path copierDomaineExemple(String nom) throws IOException {
+        Path source = Path.of("domaines", "Domaine d'exemple");
+        Path destination = dossierTemporaire.resolve(nom);
+
+        Files.createDirectories(destination);
+
+        try (var fichiers = Files.list(source)) {
+            for (Path fichier : fichiers.toList()) {
+                Files.copy(
+                        fichier,
+                        destination.resolve(fichier.getFileName()),
+                        StandardCopyOption.REPLACE_EXISTING
+                );
+            }
+        }
+
+        return destination;
+    }
+
+    private void modifierCapaciteR3(Path dossier, String capacite)
+            throws IOException {
+
+        Path fichier = dossier.resolve("liaisons.csv");
+        List<String> lignes = Files.readAllLines(fichier);
+
+        for (int i = 0; i < lignes.size(); i++) {
+            if (lignes.get(i).startsWith("R3;")) {
+                String[] colonnes = lignes.get(i).split(";", -1);
+                colonnes[10] = capacite;
+                lignes.set(i, String.join(";", colonnes));
+                break;
+            }
+        }
+
+        Files.write(fichier, lignes);
+    }
 
     @Test
     @DisplayName("Le domaine d'exemple est correctement chargé")
@@ -96,5 +136,88 @@ class ChargementDomaineTest {
 
         assertThrows(DonneesInvalidesException.class,
                 () -> ChargementDomaine.charger(dossier));
+    }
+
+    // TS-11 : une capacité absente ou nulle doit être refusée
+
+    @Test
+    @DisplayName("Une capacité de remontée absente est refusée")
+    void capaciteAbsente() throws IOException {
+
+        Path dossier = copierDomaineExemple("capacite_absente");
+        modifierCapaciteR3(dossier, "");
+
+        DonneesInvalidesException exception = assertThrows(
+                DonneesInvalidesException.class,
+                () -> ChargementDomaine.charger(dossier)
+        );
+
+        assertTrue(exception.getMessage().contains("R3"));
+    }
+
+    @Test
+    @DisplayName("Une capacité de remontée égale à zéro est refusée")
+    void capaciteNulle() throws IOException {
+
+        Path dossier = copierDomaineExemple("capacite_nulle");
+        modifierCapaciteR3(dossier, "0");
+
+        DonneesInvalidesException exception = assertThrows(
+                DonneesInvalidesException.class,
+                () -> ChargementDomaine.charger(dossier)
+        );
+
+        assertTrue(exception.getMessage().contains("R3"));
+    }
+
+    // TS-12 : un flux vers un point inconnu doit être refusé
+
+    @Test
+    @DisplayName("Un flux vers un point inconnu est refusé")
+    void fluxVersPointInconnu() throws IOException {
+
+        Path dossier = copierDomaineExemple("flux_point_inconnu");
+
+        Files.writeString(
+                dossier.resolve("flux.csv"),
+                "depart;arrivee;nombre\nV;Z;500\n"
+        );
+
+        DonneesInvalidesException exception = assertThrows(
+                DonneesInvalidesException.class,
+                () -> ChargementDomaine.charger(dossier)
+        );
+
+        assertTrue(exception.getMessage().contains("Z"));
+    }
+
+    // TS-13 : un fichier flux.csv vide ou absent ne doit fournir aucun groupe
+
+    @Test
+    @DisplayName("Un fichier flux.csv vide est accepté")
+    void fluxVide() throws IOException, DonneesInvalidesException {
+
+        Path dossier = copierDomaineExemple("flux_vide");
+
+        Files.writeString(dossier.resolve("flux.csv"), "");
+
+        ChargementDomaine.DomaineCharge resultat =
+                ChargementDomaine.charger(dossier);
+
+        assertTrue(resultat.groupes().isEmpty());
+    }
+
+    @Test
+    @DisplayName("Un fichier flux.csv absent est accepté")
+    void fluxAbsent() throws IOException, DonneesInvalidesException {
+
+        Path dossier = copierDomaineExemple("flux_absent");
+
+        Files.delete(dossier.resolve("flux.csv"));
+
+        ChargementDomaine.DomaineCharge resultat =
+                ChargementDomaine.charger(dossier);
+
+        assertTrue(resultat.groupes().isEmpty());
     }
 }
