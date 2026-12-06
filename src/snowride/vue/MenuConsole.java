@@ -289,14 +289,31 @@ public class MenuConsole {
         }
     }
 
+    private String demanderPointValide(String message) {
+        while (true) {
+            String id = demander(message);
+            if (id == null) return null;
+
+            boolean existe = station.points().stream()
+                    .anyMatch(point -> point.getId().equalsIgnoreCase(id));
+
+            if (existe) {
+                return id;
+            }
+
+            System.out.println("Point inconnu : " + id + ". Saisis un identifiant existant.");
+        }
+    }
+
     private void rechercher() {
         afficherPoints();
-        System.out.print("Identifiant du départ : ");
-        if (!clavier.hasNextLine()) return;
-        String depart = clavier.nextLine().trim();
-        System.out.print("Identifiant de l’arrivée : ");
-        if (!clavier.hasNextLine()) return;
-        String arrivee = clavier.nextLine().trim();
+
+        String depart = demanderPointValide("Identifiant du départ : ");
+        if (depart == null) return;
+
+        String arrivee = demanderPointValide("Identifiant de l’arrivée : ");
+        if (arrivee == null) return;
+
         try {
             System.out.println(station.trajetRapide(depart, arrivee));
         } catch (ElementIntrouvableException | AucunItineraireException e) {
