@@ -183,6 +183,13 @@ public class ControleurStation {
         return Dijkstra.rechercher(domaine, trouverPoint(depart), trouverPoint(arrivee), criteres);
     }
 
+    public Itineraire rechercherPondere(String depart, String arrivee, CriteresRecherche criteres,
+                                         int temps, int distance, int remontees)
+            throws ElementIntrouvableException, AucunItineraireException {
+        return Dijkstra.rechercherPondere(domaine, trouverPoint(depart), trouverPoint(arrivee),
+                criteres, temps, distance, remontees);
+    }
+
     /** Recherche une glisse selon le nombre de descentes et les contraintes demandées. */
     public Itineraire rechercherParcours(String depart, CriteresRecherche criteres)
             throws ElementIntrouvableException, AucunItineraireException {

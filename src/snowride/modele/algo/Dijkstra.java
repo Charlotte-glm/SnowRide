@@ -35,6 +35,24 @@ public final class Dijkstra {
 
     public static Itineraire rechercher(DomaineSkiable domaine, Point depart, Point arrivee,
                                         CriteresRecherche criteres) throws AucunItineraireException {
+        return rechercher(domaine, depart, arrivee, criteres, liaison -> liaison.getPoids(criteres.getCritere()));
+    }
+
+    /** Minimise une somme pondérée de durée, de distance et de remontées. */
+    public static Itineraire rechercherPondere(DomaineSkiable domaine, Point depart, Point arrivee,
+                                               CriteresRecherche criteres, int temps, int distance, int remontees)
+            throws AucunItineraireException {
+        if (temps < 0 || distance < 0 || remontees < 0 || temps == 0 && distance == 0 && remontees == 0) {
+            throw new IllegalArgumentException("Choisis des poids positifs ou nuls, dont au moins un non nul.");
+        }
+        return rechercher(domaine, depart, arrivee, criteres,
+                l -> temps * l.getDuree() + distance * (l.getLongueur() / 1000.0)
+                        + remontees * l.getPoids(Critere.NB_REMONTEES));
+    }
+
+    private static Itineraire rechercher(DomaineSkiable domaine, Point depart, Point arrivee,
+                                         CriteresRecherche criteres, java.util.function.ToDoubleFunction<Liaison> poids)
+            throws AucunItineraireException {
         if (depart.equals(arrivee)) {
             return new Itineraire(depart, arrivee, List.of());
         }
@@ -70,7 +88,7 @@ public final class Dijkstra {
                 if (definitifs.contains(v)) {
                     continue;
                 }
-                double nouveauCout = e.cout() + l.getPoids(criteres.getCritere());
+                double nouveauCout = e.cout() + poids.applyAsDouble(l);
                 double nouvelleDuree = e.duree() + l.getDuree();
 
                 if (!cout.containsKey(v) || estMeilleur(nouveauCout, nouvelleDuree, cout.get(v), duree.get(v))) {

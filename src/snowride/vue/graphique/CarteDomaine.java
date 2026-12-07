@@ -293,6 +293,11 @@ final class CarteDomaine extends JPanel {
                 {.83,.90,.45}, {.89,.93,.60}}) {
             dessinerSapin(g, arbre[0] * largeur, arbre[1] * hauteur, arbre[2] * hauteur / 18);
         }
+        for (double[] point : new double[][]{{.06,.17,7},{.08,.45,5},{.18,.09,6},{.30,.08,4},
+                {.62,.11,6},{.89,.12,8},{.95,.36,6},{.95,.60,8},{.07,.86,6},{.24,.93,6},{.75,.93,8}}) {
+            StyleHiver.flocon(g, point[0] * largeur, point[1] * hauteur, point[2],
+                    new Color(0xCF76A9CC, true));
+        }
         g.setColor(new Color(0xDAFFFFFF, true));
         for (int i = 0; i < 53; i++) {
             int x = (int) (largeur * ((i * 163 % 503) / 503.0));

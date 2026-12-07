@@ -39,20 +39,20 @@ final class FenetreTrajet {
     private FenetreTrajet() {
     }
 
-    static void ouvrir(Component parent, Itineraire trajet, int descentes) {
+    static void ouvrir(Component parent, Itineraire trajet, int descentes, String score) {
         var proprietaire = SwingUtilities.getWindowAncestor(parent);
         // Le panneau est aussi rendu hors écran pour les aperçus et les tests.
         if (proprietaire == null) return;
         var dialogue = new JDialog(proprietaire, "SnowRide · Détail du trajet", Dialog.ModalityType.DOCUMENT_MODAL);
         dialogue.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-        dialogue.setContentPane(contenu(trajet, descentes, dialogue::dispose));
+        dialogue.setContentPane(contenu(trajet, descentes, score, dialogue::dispose));
         dialogue.pack();
         dialogue.setMinimumSize(new Dimension(560, 430));
         dialogue.setLocationRelativeTo(parent);
         dialogue.setVisible(true);
     }
 
-    static JPanel contenu(Itineraire trajet, int descentes, Runnable fermer) {
+    static JPanel contenu(Itineraire trajet, int descentes, String score, Runnable fermer) {
         JPanel racine = new JPanel(new BorderLayout(0, 14));
         racine.setPreferredSize(new Dimension(720, trajet.getEtapes().size() <= 2 ? 492 : 575));
         racine.setBackground(FOND);
@@ -72,6 +72,10 @@ final class FenetreTrajet {
         haut.add(label(descentes > 0 ? "Parcours de glisse" : "Votre itinéraire", 15, true, PRUNE));
         haut.add(Box.createVerticalStrut(3));
         haut.add(label(trajet.getDepart().getNom() + "  →  " + trajet.getArrivee().getNom(), 26, true, ENCRE));
+        if (!score.isEmpty()) {
+            haut.add(Box.createVerticalStrut(5));
+            haut.add(label(score, 14, false, PRUNE));
+        }
         racine.add(haut, BorderLayout.NORTH);
 
         JPanel milieu = new JPanel(new BorderLayout(0, 12));

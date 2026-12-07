@@ -34,7 +34,6 @@ import javax.swing.Scrollable;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.plaf.basic.BasicTabbedPaneUI;
 
 import snowride.controleur.ControleurStation;
@@ -73,7 +72,12 @@ public final class InterfaceSnowRide extends JPanel {
     private final JComboBox<Point> arrivee = new JComboBox<>();
     private final JComboBox<Critere> objectif = new JComboBox<>(Critere.values());
     private final JComboBox<Niveau> niveau = new JComboBox<>(Niveau.values());
-    private final JComboBox<String> modeRecherche = new JComboBox<>(new String[]{"Itinéraire", "Parcours de glisse"});
+    private final JComboBox<String> modeRecherche = new JComboBox<>(
+            new String[]{"Itinéraire", "Multicritère", "Parcours de glisse"});
+    private final JTextField poidsTemps = new JTextField("1");
+    private final JTextField poidsDistance = new JTextField("2");
+    private final JTextField poidsRemontees = new JTextField("5");
+    private final JPanel choixPoids = colonne();
     private final JTextField exclusions = new JTextField();
     private final JTextField elementsEvites = new JTextField();
     private final JTextField descentes = new JTextField("2");
@@ -107,6 +111,15 @@ public final class InterfaceSnowRide extends JPanel {
 
     private JComponent construireEntete() {
         JPanel entete = new JPanel(new BorderLayout(20, 0)) {
+            @Override
+            public Dimension getPreferredSize() {
+                Dimension taille = super.getPreferredSize();
+                if (InterfaceSnowRide.this.getWidth() > 0 && InterfaceSnowRide.this.getWidth() < 850) {
+                    taille.height = 151;
+                }
+                return taille;
+            }
+
             @Override
             protected void paintComponent(Graphics graphics) {
                 super.paintComponent(graphics);
@@ -164,6 +177,20 @@ public final class InterfaceSnowRide extends JPanel {
         jeuxDeTest.addActionListener(e -> actualiserSources());
         actions.add(jeuxDeTest);
         entete.add(actions, BorderLayout.EAST);
+        entete.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                boolean compact = entete.getWidth() < 806;
+                String cote = compact ? BorderLayout.SOUTH : BorderLayout.EAST;
+                if (cote.equals(((BorderLayout) entete.getLayout()).getConstraints(actions))) return;
+                entete.remove(actions);
+                entete.add(actions, cote);
+                ((java.awt.FlowLayout) actions.getLayout()).setAlignment(compact
+                        ? java.awt.FlowLayout.LEFT : java.awt.FlowLayout.RIGHT);
+                sources.setPreferredSize(new Dimension(compact ? 172 : 275, 36));
+                entete.revalidate();
+            }
+        });
         return entete;
     }
 
@@ -185,6 +212,11 @@ public final class InterfaceSnowRide extends JPanel {
         crete.closePath();
         g.setPaint(new GradientPaint(0, hauteur * .2f, new Color(0x8BBEE9), 0, hauteur, new Color(0x294E71)));
         g.fill(crete);
+        for (double[] point : new double[][]{{.30,.23,7},{.37,.64,5},{.46,.18,8},
+                {.51,.45,5},{.61,.12,6},{.68,.71,7},{.74,.23,4}}) {
+            StyleHiver.flocon(g, point[0] * largeur, point[1] * hauteur, point[2],
+                    new Color(0xB7EAF7FF, true));
+        }
     }
 
     private JComponent construireEspace() {
@@ -200,6 +232,7 @@ public final class InterfaceSnowRide extends JPanel {
         barreCarte.add(construireZoom(), BorderLayout.EAST);
         plan.add(barreCarte, BorderLayout.NORTH);
         carte.setBorder(BorderFactory.createLineBorder(BORDURE));
+        plan.setPreferredSize(new Dimension(590, 445));
         plan.add(carte, BorderLayout.CENTER);
         var pied = colonne();
         JPanel legende = transparent(new GridLayout(0, 4, 5, 5));
@@ -270,7 +303,10 @@ public final class InterfaceSnowRide extends JPanel {
             @Override
             protected void paintContentBorder(Graphics g, int position, int index) {}
         });
-        onglets.addTab("Itinéraire", defilement(construireRecherche()));
+        JPanel recherche = transparent(new BorderLayout(0, 5));
+        recherche.add(defilement(construireRecherche()), BorderLayout.CENTER);
+        recherche.add(action("Calculer le trajet", true, this::rechercher), BorderLayout.SOUTH);
+        onglets.addTab("Itinéraire", recherche);
         onglets.addTab("Gestionnaire", defilement(construireGestion()));
         onglets.addTab("Capacités", defilement(construireCapacites()));
         outils.add(onglets, BorderLayout.CENTER);
@@ -287,11 +323,62 @@ public final class InterfaceSnowRide extends JPanel {
         resultat.setText("Lancez une recherche pour afficher le résultat.");
         JScrollPane cadre = new JScrollPane(resultat);
         cadre.setPreferredSize(new Dimension(330, 151));
+        StyleHiver.defilement(cadre);
         cadre.setBorder(BorderFactory.createLineBorder(BORDURE));
         sortie.add(cadre);
         outils.add(sortie, BorderLayout.SOUTH);
         espace.add(outils, BorderLayout.EAST);
-        return espace;
+        JScrollPane compact = new JScrollPane(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        compact.setBorder(BorderFactory.createEmptyBorder());
+        compact.getViewport().setOpaque(false);
+        compact.setOpaque(false);
+        StyleHiver.defilement(compact);
+        JButton reglages = action("Réglages ↓", false, () -> {
+            pleinPlan.setSelected(false);
+            outils.setVisible(true);
+            espace.revalidate();
+            javax.swing.SwingUtilities.invokeLater(() ->
+                    compact.getVerticalScrollBar().setValue(outils.getY()));
+        });
+        reglages.setVisible(false);
+        aideCarte.add(reglages, BorderLayout.WEST);
+        JPanel zoneAdaptative = new JPanel(new BorderLayout()) {
+            private boolean dispositionCompacte;
+
+            @Override
+            public void doLayout() {
+                boolean etroit = getWidth() < 806;
+                if (etroit != dispositionCompacte) {
+                    dispositionCompacte = etroit;
+                    reglages.setVisible(etroit);
+                    removeAll();
+                    BorderLayout disposition = (BorderLayout) espace.getLayout();
+                    disposition.setVgap(etroit ? 12 : 0);
+                    espace.removeAll();
+                    espace.add(plan, etroit ? BorderLayout.NORTH : BorderLayout.CENTER);
+                    espace.add(outils, etroit ? BorderLayout.CENTER : BorderLayout.EAST);
+                    if (etroit) {
+                        compact.setViewportView(espace);
+                        add(compact, BorderLayout.CENTER);
+                    } else {
+                        compact.setViewportView(null);
+                        add(espace, BorderLayout.CENTER);
+                    }
+                }
+                if (etroit) {
+                    int largeur = Math.max(1, getWidth() - compact.getVerticalScrollBar().getPreferredSize().width);
+                    Dimension taille = new Dimension(largeur, outils.isVisible() ? 1060 : 445);
+                    if (!taille.equals(espace.getPreferredSize())) espace.setPreferredSize(taille);
+                } else if (espace.isPreferredSizeSet()) {
+                    espace.setPreferredSize(null);
+                }
+                super.doLayout();
+            }
+        };
+        zoneAdaptative.setOpaque(false);
+        zoneAdaptative.add(espace, BorderLayout.CENTER);
+        return zoneAdaptative;
     }
 
     private static JLabel pastille(String nom, Color couleur, int fond) {
@@ -326,6 +413,24 @@ public final class InterfaceSnowRide extends JPanel {
         form.add(deuxChamps("Mode", modeRecherche, "Départ", depart));
         choixItineraire.add(deuxChamps("Arrivée", arrivee, "Critère", objectif));
         form.add(choixItineraire);
+        JLabel sousTitre = texte("Poids des critères", 15, true);
+        choixPoids.add(sousTitre);
+        choixPoids.add(Box.createVerticalStrut(4));
+        JPanel lignePoids = transparent(new GridLayout(1, 3, 7, 0));
+        lignePoids.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JPanel temps = colonne(), distance = colonne(), remontees = colonne();
+        champ(temps, "Durée / min", poidsTemps);
+        champ(distance, "Distance / km", poidsDistance);
+        champ(remontees, "Par remontée", poidsRemontees);
+        lignePoids.add(temps);
+        lignePoids.add(distance);
+        lignePoids.add(remontees);
+        lignePoids.setMaximumSize(new Dimension(Integer.MAX_VALUE, lignePoids.getPreferredSize().height));
+        choixPoids.add(lignePoids);
+        choixPoids.add(texte("Mets 0 pour ignorer un critère.", 12, false));
+        choixPoids.add(Box.createVerticalStrut(7));
+        choixPoids.setVisible(false);
+        form.add(choixPoids);
         champ(choixGlisse, "Nombre de descentes", descentes);
         champ(choixGlisse, "Durée maximale (min)", dureeMax);
         champ(choixGlisse, "Longueur min. par descente (m)", longueurMin);
@@ -339,11 +444,13 @@ public final class InterfaceSnowRide extends JPanel {
         exclusions.setToolTipText("Exemple : TELESKI, TELESIEGE");
         elementsEvites.setToolTipText("Exemple : P4, R1");
         form.add(deuxChamps("Types exclus", exclusions, "Éléments à éviter", elementsEvites));
-        form.add(action("Calculer le trajet", true, this::rechercher));
         modeRecherche.addActionListener(e -> {
             boolean glisse = estGlisse();
             choixGlisse.setVisible(glisse);
             choixItineraire.setVisible(!glisse);
+            choixPoids.setVisible(estPondere());
+            objectif.getParent().setVisible(!estPondere());
+            carte.surligner(List.of());
             marquerCarte();
             form.revalidate();
         });
@@ -478,6 +585,7 @@ public final class InterfaceSnowRide extends JPanel {
 
     private void rechercher() throws Exception {
         boolean glisse = estGlisse();
+        PoidsRecherche poids = estPondere() ? lirePoids() : null;
         CriteresRecherche criteres = new CriteresRecherche(glisse ? Critere.DUREE
                 : (Critere) objectif.getSelectedItem());
         criteres.setNiveauMax((Niveau) niveau.getSelectedItem());
@@ -496,6 +604,9 @@ public final class InterfaceSnowRide extends JPanel {
                 criteres.setLongueurMinDescente(Integer.parseInt(longueurMin.getText().strip()));
             }
             trajet = station.rechercherParcours(id(depart), criteres);
+        } else if (poids != null) {
+            trajet = station.rechercherPondere(id(depart), id(arrivee), criteres,
+                    poids.temps(), poids.distance(), poids.remontees());
         } else {
             trajet = station.rechercherItineraire(id(depart), id(arrivee), criteres);
         }
@@ -511,8 +622,10 @@ public final class InterfaceSnowRide extends JPanel {
                     liaison.getDepart().getNom(), liaison.getArrivee().getNom(), liaison.getDuree()));
         }
         lignes.add("Dénivelé : +" + trajet.getDeniveleMonte() + " m / −" + trajet.getDeniveleDescendu() + " m");
+        String score = poids == null ? "" : poids.resume(trajet);
+        if (!score.isEmpty()) lignes.add(2, score);
         afficherResultat(String.join("\n", lignes));
-        FenetreTrajet.ouvrir(this, trajet, glisse ? criteres.getNbDescentes() : 0);
+        FenetreTrajet.ouvrir(this, trajet, glisse ? criteres.getNbDescentes() : 0, score);
     }
 
     private void afficherEtat() {
@@ -606,7 +719,29 @@ public final class InterfaceSnowRide extends JPanel {
     }
 
     private boolean estGlisse() {
+        return modeRecherche.getSelectedIndex() == 2;
+    }
+
+    private boolean estPondere() {
         return modeRecherche.getSelectedIndex() == 1;
+    }
+
+    private PoidsRecherche lirePoids() {
+        try {
+            return new PoidsRecherche(Integer.parseInt(poidsTemps.getText().strip()),
+                    Integer.parseInt(poidsDistance.getText().strip()), Integer.parseInt(poidsRemontees.getText().strip()));
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Saisis trois poids entiers, par exemple 1, 2 et 5.", e);
+        }
+    }
+
+    private record PoidsRecherche(int temps, int distance, int remontees) {
+        String resume(Itineraire trajet) {
+            double total = temps * trajet.getDureeTotale() + distance * (trajet.getLongueurTotale() / 1000.0)
+                    + (double) remontees * trajet.getNbRemontees();
+            return String.format(Locale.FRANCE, "Score %.2f  ·  %d × min + %d × km + %d × remontées",
+                    total, temps, distance, remontees);
+        }
     }
 
     private Element elementChoisi() {
@@ -701,24 +836,7 @@ public final class InterfaceSnowRide extends JPanel {
     private static void styliserChamp(JComponent composant) {
         composant.setFont(police(15, false));
         composant.setForeground(ENCRE);
-        composant.setBackground(Color.WHITE);
-        if (composant instanceof JComboBox<?> liste) {
-            liste.setUI(new BasicComboBoxUI() {
-                @Override
-                protected JButton createArrowButton() {
-                    JButton fleche = new JButton("▾");
-                    fleche.setFont(police(16, true));
-                    fleche.setForeground(PRUNE);
-                    fleche.setBorder(BorderFactory.createEmptyBorder(0, 9, 0, 9));
-                    fleche.setContentAreaFilled(false);
-                    return fleche;
-                }
-            });
-            liste.setBorder(BorderFactory.createLineBorder(BORDURE));
-        } else {
-            composant.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDURE),
-                    BorderFactory.createEmptyBorder(0, 7, 0, 7)));
-        }
+        StyleHiver.champ(composant);
     }
 
     private static JPanel deuxChamps(String premier, JComponent gauche, String second, JComponent droite) {
@@ -804,7 +922,7 @@ public final class InterfaceSnowRide extends JPanel {
         var scroll = new JScrollPane(contenu, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.getVerticalScrollBar().setUnitIncrement(14);
+        StyleHiver.defilement(scroll);
         return scroll;
     }
 
