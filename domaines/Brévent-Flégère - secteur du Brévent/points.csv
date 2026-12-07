@@ -1,4 +1,11 @@
+# Extrait simplifié du secteur du Brévent (Chamonix). Noms d'après le plan officiel des pistes ;
+# altitudes approchées (Planpraz 2000 m, sommet 2525 m, Col Cornu et Charlanon déduits de la
+# piste de la Charlanon : 3000 m pour 565 m de dénivelé).
 identifiant;nom;altitude
-CH;Chamonix;1090
+CH;Chamonix (départ télécabine);1090
 PL;Planpraz;2000
-BR;Brévent;2525
+BR;Brévent (sommet);2525
+A2;Altitude 2000;2070
+PB;Pied des télésièges du Cornu;1960
+CC;Col Cornu;2415
+CN;Charlanon;1850

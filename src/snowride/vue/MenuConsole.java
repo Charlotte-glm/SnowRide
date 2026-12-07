@@ -29,13 +29,13 @@ public class MenuConsole {
 
     public void lancer() {
         while (true) {
-            System.out.println("\nSnowRide | " + station.nomDuDomaine());
+            System.out.println("\nSnowRide - profil usager | " + station.nomDuDomaine());
             System.out.println("1. Afficher les points du domaine");
             System.out.println("2. Consulter les pistes et les remontées ouvertes");
             System.out.println("3. Rechercher le trajet le plus rapide");
             System.out.println("4. Choisir un domaine skiable");
             System.out.println("5. Charger un jeu de test");
-            System.out.println("6. Menu gestionnaire");
+            System.out.println("6. Passer en profil gestionnaire");
             System.out.println("7. Rechercher un itinéraire avec des critères");
             System.out.println("8. Rechercher un parcours de glisse");
             System.out.println("0. Quitter");
@@ -67,7 +67,7 @@ public class MenuConsole {
 
     private void menuGestionnaire() {
         while (true) {
-            System.out.println("\nGestionnaire | " + station.nomDuDomaine());
+            System.out.println("\nSnowRide - profil gestionnaire | " + station.nomDuDomaine());
             System.out.println("1. Consulter l’état du domaine");
             System.out.println("2. Fermer une piste, une remontée ou un équipement");
             System.out.println("3. Rouvrir une piste, une remontée ou un équipement");

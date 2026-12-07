@@ -1,0 +1,5 @@
+# Groupes de skieurs fictifs (par heure) pour l'analyse de charge des remontées.
+depart;arrivee;nombre
+CH;BR;600
+CH;CC;400
+PB;CC;500

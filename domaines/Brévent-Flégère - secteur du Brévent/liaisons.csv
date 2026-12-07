@@ -1,4 +1,13 @@
+# Longueurs, durées et débits approchés (ordre de grandeur), sauf la piste de la Charlanon (3000 m).
 identifiant;nature;depart;arrivee;longueur;duree;piste;ordre;nom;type;capaciteHoraire
 T1;REMONTEE;CH;PL;2700;10;;;Télécabine de Planpraz;TELECABINE;1600
 T2;REMONTEE;PL;BR;1500;5;;;Téléphérique du Brévent;TELEPHERIQUE;900
+T3;REMONTEE;PL;A2;350;3;;;Téléski Altitude 2000;TELESKI;800
+T4;REMONTEE;PB;CC;1700;7;;;Télésiège du Cornu;TELESIEGE;2400
+T5;REMONTEE;CN;PB;800;5;;;Télésiège de la Charlanon;TELESIEGE;1800
 B1-1;TRONCON;BR;PL;2300;8;B1;1;;;
+B3-1;TRONCON;A2;PL;600;3;B3;1;;;
+B8-1;TRONCON;CC;CN;3000;10;B8;1;;;
+B8V-1;TRONCON;CC;CN;2500;9;B8V;1;;;
+B10-1;TRONCON;PB;CH;3500;12;B10;1;;;
+L1-1;TRONCON;PL;PB;300;1;L1;1;;;

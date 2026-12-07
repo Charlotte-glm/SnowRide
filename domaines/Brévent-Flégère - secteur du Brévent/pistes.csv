@@ -1,2 +1,10 @@
+# Noms et niveaux d'après le plan officiel (B1 Charles Bozon noire, B3 piste 2000 verte,
+# B8 Charlanon rouge et sa variante noire, B10 Nants noire). L1 est une liaison ajoutée pour
+# relier la gare de Planpraz au pied des télésièges (simplification).
 identifiant;nom;niveau
-B1;Descente pédagogique;NOIRE
+B1;Charles Bozon;NOIRE
+B3;Verte 2000;VERTE
+B8;Charlanon;ROUGE
+B8V;Variante Charlanon;NOIRE
+B10;Nants;NOIRE
+L1;Liaison Planpraz;VERTE
