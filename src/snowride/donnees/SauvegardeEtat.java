@@ -13,16 +13,12 @@ import snowride.modele.DomaineSkiable;
 
 /** Enregistre les états d'ouverture du domaine dans son fichier etat.csv. */
 public final class SauvegardeEtat {
+    // classe utilitaire : on ne crée pas d'objet
     private SauvegardeEtat() {
     }
 
     /**
      * Écrit le fichier d'état dans le dossier du domaine chargé.
-     *
-     * @param domaine domaine dont on enregistre les états
-     * @param dossier dossier des fichiers CSV du domaine
-     * @return chemin du fichier d'état écrit
-     * @throws IOException si l'écriture ou le remplacement du fichier échoue
      */
     public static Path enregistrer(DomaineSkiable domaine, Path dossier) throws IOException {
         List<String> lignes = new ArrayList<>();
@@ -34,6 +30,8 @@ public final class SauvegardeEtat {
             lignes.add(equipement.getId() + ";" + (equipement.estDisponible() ? "OUVERT" : "FERME"));
         }
 
+        // on écrit d'abord dans un fichier temporaire puis on le renomme :
+        // si l'écriture plante, l'ancien etat.csv n'est pas abîmé
         Path destination = dossier.resolve("etat.csv");
         Path temporaire = Files.createTempFile(dossier, "etat-", ".tmp");
         try {

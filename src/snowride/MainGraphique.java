@@ -10,12 +10,17 @@ import snowride.donnees.DomaineExemple;
 import snowride.exceptions.DonneesInvalidesException;
 import snowride.vue.graphique.InterfaceSnowRide;
 
-/** Point d’entrée de la vue Swing. */
+/**
+ * Point d'entrée de l'interface graphique (Swing).
+ * Elle utilise le même contrôleur que la console, seule la vue change.
+ */
 public final class MainGraphique {
     private MainGraphique() {
     }
 
+    /** Ouvre la fenêtre SnowRide avec le domaine d'exemple. */
     public static void main(String[] args) {
+        // Swing demande de créer la fenêtre dans son propre fil d'exécution
         SwingUtilities.invokeLater(() -> {
             try {
                 var station = new ControleurStation(DomaineExemple.creer());

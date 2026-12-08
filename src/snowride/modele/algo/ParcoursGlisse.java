@@ -15,18 +15,13 @@ import snowride.modele.TronconPiste;
 
 /** Recherche le parcours de glisse de durée minimale par un Dijkstra sur des états de descente. */
 public final class ParcoursGlisse {
+    // classe utilitaire : que des méthodes static, on ne crée pas d'objet
     private ParcoursGlisse() {
     }
 
     /**
      * Trouve un parcours qui réalise le nombre exact de descentes demandé.
      * Une succession de tronçons sans remontée intermédiaire forme une seule descente.
-     *
-     * @param domaine domaine dans son état courant
-     * @param depart point de départ du parcours
-     * @param criteres limites et filtres du parcours
-     * @return parcours le plus rapide qui satisfait les contraintes
-     * @throws AucunItineraireException si le parcours demandé est impossible
      */
     public static Itineraire rechercher(DomaineSkiable domaine, Point depart, CriteresRecherche criteres)
             throws AucunItineraireException {
@@ -91,6 +86,7 @@ public final class ParcoursGlisse {
         throw new AucunItineraireException("Aucun parcours de glisse ne respecte ces contraintes.");
     }
 
+    /** Refait le chemin en remontant les étiquettes de parent en parent depuis la fin. */
     private static Itineraire reconstruire(Point depart, Etiquette fin) {
         ArrayDeque<Liaison> liaisons = new ArrayDeque<>();
         for (Etiquette e = fin; e.arc() != null; e = e.parent()) {
@@ -99,9 +95,15 @@ public final class ParcoursGlisse {
         return new Itineraire(depart, fin.etat().point(), List.copyOf(liaisons));
     }
 
+    /**
+     * Un état de la recherche : on est à tel point, on a fait tant de descentes,
+     * on est en train de descendre ou non, et la longueur de la descente en cours.
+     * Le même point peut donc être visité dans plusieurs états différents.
+     */
     private record Etat(Point point, int descentes, boolean enDescente, int longueurDescente) {
     }
 
+    /** Un état avec la durée pour y arriver et l'arc d'où on vient (pour refaire le chemin). */
     private record Etiquette(Etat etat, double duree, long ordre, Etiquette parent, Liaison arc) {
     }
 }

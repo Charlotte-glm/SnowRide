@@ -51,7 +51,12 @@ import snowride.modele.algo.CriteresRecherche;
 import snowride.modele.algo.FlotMaximal;
 import snowride.modele.algo.Itineraire;
 
-/** Vue Swing qui utilise le même contrôleur et les mêmes algorithmes que la console. */
+/**
+ * La fenêtre principale de l'interface graphique (extension du projet).
+ * À gauche la carte du domaine, à droite trois onglets : Itinéraire,
+ * Gestionnaire et Capacités. C'est une autre vue du MVC : elle utilise le même
+ * ControleurStation et les mêmes algorithmes que la console, sans les recopier.
+ */
 public final class InterfaceSnowRide extends JPanel {
     private static final Color FOND = new Color(0xECF4FB);
     private static final Color CARTE = new Color(0xFCFEFF);
@@ -61,31 +66,37 @@ public final class InterfaceSnowRide extends JPanel {
     private static final Color BORDURE = new Color(0xCEDFEE);
     private static final Color ERREUR = new Color(0x973E45);
 
+    // le contrôleur qui fait tous les calculs
     private final ControleurStation station;
     private final CarteDomaine carte = new CarteDomaine(this::selectionnerSurCarte);
     private final JLabel nomDomaine = texte(" ", 28, true);
     private final JLabel etatDomaine = texte(" ", 15, false);
     private final JLabel statut = texte(" ", 14, false);
+    // en-tête : choix du domaine à charger
     private final JComboBox<Source> sources = new JComboBox<>();
     private final JCheckBox jeuxDeTest = new JCheckBox("Jeux de test");
+    // onglet Itinéraire
     private final JComboBox<Point> depart = new JComboBox<>();
     private final JComboBox<Point> arrivee = new JComboBox<>();
     private final JComboBox<Critere> objectif = new JComboBox<>(Critere.values());
     private final JComboBox<Niveau> niveau = new JComboBox<>(Niveau.values());
     private final JComboBox<String> modeRecherche = new JComboBox<>(
             new String[]{"Itinéraire", "Multicritère", "Parcours de glisse"});
+    // poids du mode multicritère (valeurs par défaut 1, 2 et 5)
     private final JTextField poidsTemps = new JTextField("1");
     private final JTextField poidsDistance = new JTextField("2");
     private final JTextField poidsRemontees = new JTextField("5");
     private final JPanel choixPoids = colonne();
     private final JTextField exclusions = new JTextField();
     private final JTextField elementsEvites = new JTextField();
+    // réglages du parcours de glisse
     private final JTextField descentes = new JTextField("2");
     private final JTextField dureeMax = new JTextField();
     private final JTextField longueurMin = new JTextField();
     private final JCheckBox retour = new JCheckBox("Retour au départ");
     private final JPanel choixItineraire = colonne();
     private final JPanel choixGlisse = colonne();
+    // onglets Gestionnaire et Capacités
     private final JComboBox<Element> elements = new JComboBox<>();
     private final JComboBox<Point> reference = new JComboBox<>();
     private final JComboBox<Remontee> remontees = new JComboBox<>();
@@ -93,9 +104,12 @@ public final class InterfaceSnowRide extends JPanel {
     private final JComboBox<Point> arriveeFlot = new JComboBox<>();
     private final JTextField nouvelleCapacite = new JTextField();
     private final JCheckBox parallele = new JCheckBox("Ajouter une ligne parallèle");
+    // zone où s'affichent les résultats
     private final JTextArea resultat = new JTextArea(8, 24);
+    // sur la carte, le prochain clic choisit le départ (true) ou l'arrivée (false)
     private boolean choisirDepart = true;
 
+    /** Construit toute la fenêtre et affiche le domaine actuel du contrôleur. */
     public InterfaceSnowRide(ControleurStation station) {
         this.station = station;
         setLayout(new BorderLayout(0, 15));
@@ -109,6 +123,7 @@ public final class InterfaceSnowRide extends JPanel {
         actualiserDomaine();
     }
 
+    /** Bandeau du haut : titre SnowRide, choix du domaine, bouton Charger et case Jeux de test. */
     private JComponent construireEntete() {
         JPanel entete = new JPanel(new BorderLayout(20, 0)) {
             @Override
@@ -194,6 +209,7 @@ public final class InterfaceSnowRide extends JPanel {
         return entete;
     }
 
+    /** Dessine les montagnes et les flocons du bandeau. */
     private static void dessinerCretes(Graphics2D g, float largeur, float hauteur) {
         g.setColor(new Color(0x68A7D1E8, true));
         for (int i = 0; i < 21; i++) {
@@ -219,6 +235,7 @@ public final class InterfaceSnowRide extends JPanel {
         }
     }
 
+    /** Partie principale : la carte avec sa légende à gauche, les onglets à droite. */
     private JComponent construireEspace() {
         var espace = transparent(new BorderLayout(16, 0));
         JPanel plan = panneau();
@@ -381,6 +398,7 @@ public final class InterfaceSnowRide extends JPanel {
         return zoneAdaptative;
     }
 
+    /** Petit badge coloré de la légende (Verte, Bleue, Remontée...). */
     private static JLabel pastille(String nom, Color couleur, int fond) {
         JLabel badge = texte("●  " + nom, 13, true);
         badge.setForeground(couleur);
@@ -390,6 +408,7 @@ public final class InterfaceSnowRide extends JPanel {
         return badge;
     }
 
+    /** Boutons de zoom (−, +, Centrer) au-dessus de la carte. */
     private JComponent construireZoom() {
         JPanel zoom = transparent(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 5, 0));
         JButton diminuer = action("−", false, () -> carte.zoomer(.8));
@@ -408,6 +427,10 @@ public final class InterfaceSnowRide extends JPanel {
         return zoom;
     }
 
+    /**
+     * Onglet Itinéraire : mode (itinéraire, multicritère ou glisse), départ, arrivée,
+     * critère et filtres. Les champs affichés changent selon le mode choisi.
+     */
     private JPanel construireRecherche() {
         var form = formulaire();
         form.add(deuxChamps("Mode", modeRecherche, "Départ", depart));
@@ -459,6 +482,7 @@ public final class InterfaceSnowRide extends JPanel {
         return form;
     }
 
+    /** Onglet Gestionnaire : consulter l'état, ouvrir/fermer, accessibilité, sauvegarde. */
     private JPanel construireGestion() {
         var form = formulaire();
         form.add(action("Consulter l’état du domaine", false, this::afficherEtat));
@@ -478,6 +502,7 @@ public final class InterfaceSnowRide extends JPanel {
         return form;
     }
 
+    /** Onglet Capacités : flot maximal, charge des remontées et simulation de capacité. */
     private JPanel construireCapacites() {
         var form = formulaire();
         champ(form, "Départ", departFlot);
@@ -504,6 +529,7 @@ public final class InterfaceSnowRide extends JPanel {
         return form;
     }
 
+    /** Remplit la liste des domaines (ou des jeux de test si la case est cochée). */
     private void actualiserSources() {
         sources.removeAllItems();
         boolean tests = jeuxDeTest.isSelected();
@@ -522,6 +548,7 @@ public final class InterfaceSnowRide extends JPanel {
         }
     }
 
+    /** Charge le domaine choisi dans la liste ; en cas d'erreur l'ancien domaine reste affiché. */
     private void chargerDomaine() throws DonneesInvalidesException {
         Source source = (Source) sources.getSelectedItem();
         if (source == null) {
@@ -535,6 +562,7 @@ public final class InterfaceSnowRide extends JPanel {
                 : "Domaine chargé. Points isolés : " + String.join(", ", isoles.stream().map(Point::getNom).toList()));
     }
 
+    /** Met à jour les listes de points et redessine la carte après un changement de domaine. */
     private void actualiserDomaine() {
         List<Point> points = List.copyOf(station.points());
         remplirPoints(depart, points, "S", 0);
@@ -555,6 +583,7 @@ public final class InterfaceSnowRide extends JPanel {
         actualiserEtat();
     }
 
+    /** Met à jour le nombre d'installations ouvertes/fermées et les listes d'éléments. */
     private void actualiserEtat() {
         nomDomaine.setText(station.nomDuDomaine());
         etatDomaine.setText(station.points().size() + " points   ·   "
@@ -583,6 +612,10 @@ public final class InterfaceSnowRide extends JPanel {
         carte.repaint();
     }
 
+    /**
+     * Lance la recherche selon le mode choisi (itinéraire, multicritère ou glisse),
+     * surligne le trajet sur la carte, affiche le résumé et ouvre la fenêtre de détail.
+     */
     private void rechercher() throws Exception {
         boolean glisse = estGlisse();
         PoidsRecherche poids = estPondere() ? lirePoids() : null;
@@ -628,6 +661,7 @@ public final class InterfaceSnowRide extends JPanel {
         FenetreTrajet.ouvrir(this, trajet, glisse ? criteres.getNbDescentes() : 0, score);
     }
 
+    /** Affiche la liste des installations ouvertes, fermées et des équipements. */
     private void afficherEtat() {
         List<String> lignes = new ArrayList<>();
         lignes.add("Installations ouvertes");
@@ -642,6 +676,7 @@ public final class InterfaceSnowRide extends JPanel {
         afficherResultat(String.join("\n", lignes));
     }
 
+    /** Ouvre ou ferme l'élément choisi puis met l'affichage à jour. */
     private void changerEtat(boolean ouvrir) throws Exception {
         Element element = elementChoisi();
         String nom = station.modifierEtat(element.id(), ouvrir);
@@ -650,6 +685,7 @@ public final class InterfaceSnowRide extends JPanel {
         afficherResultat(nom + (ouvrir ? " · état ouvert" : " · état fermé"));
     }
 
+    /** Affiche les points qui deviendraient inaccessibles si on fermait l'élément choisi. */
     private void simulerFermeture() throws Exception {
         Element element = elementChoisi();
         if (!element.installation()) {
@@ -660,11 +696,13 @@ public final class InterfaceSnowRide extends JPanel {
                 station.simulerFermeture(id(reference), element.id()));
     }
 
+    /** Affiche une liste de noms de points avec un titre. */
     private void afficherPoints(String titre, Collection<Point> points) {
         afficherResultat(titre + " (" + points.size() + ")"
                 + (points.isEmpty() ? "\nAucun." : "\n" + String.join("\n", points.stream().map(Point::getNom).toList())));
     }
 
+    /** Compare le flot et la charge avant/après une nouvelle capacité (ou une ligne parallèle). */
     private void simulerCapacite() throws Exception {
         Remontee remontee = (Remontee) remontees.getSelectedItem();
         if (remontee == null) throw new IllegalArgumentException("Sélectionnez une remontée.");
@@ -675,6 +713,7 @@ public final class InterfaceSnowRide extends JPanel {
                 + formaterFlot(bilan.flotApres()) + "\n" + formaterCharges(bilan.chargeApres()));
     }
 
+    /** Met le résultat du flot maximal en texte (valeur et goulots). */
     private String formaterFlot(FlotMaximal flot) {
         if (flot.estIllimite()) return "Flot illimité dans le modèle · trajet uniquement par les pistes.";
         var coupe = flot.getCoupeMinimale().stream().map(Remontee::getId).toList();
@@ -682,6 +721,7 @@ public final class InterfaceSnowRide extends JPanel {
                 + (coupe.isEmpty() ? "" : "\nGoulots : " + String.join(", ", coupe));
     }
 
+    /** Met la charge des remontées en texte, avec saturée / à surveiller / disponible. */
     private String formaterCharges(AnalyseCapacite.Bilan bilan) {
         if (bilan.charges().isEmpty()) return "Aucun flux à analyser. Chargez le Domaine d’exemple pour essayer.";
         List<String> lignes = new ArrayList<>();
@@ -700,6 +740,7 @@ public final class InterfaceSnowRide extends JPanel {
         return String.join("\n", lignes);
     }
 
+    /** Appelée quand on clique un point sur la carte : il devient le départ, puis l'arrivée. */
     private void selectionnerSurCarte(Point point) {
         if (estGlisse() || choisirDepart) {
             depart.setSelectedItem(point);
@@ -712,20 +753,24 @@ public final class InterfaceSnowRide extends JPanel {
         marquerCarte();
     }
 
+    /** Montre sur la carte le départ et l'arrivée sélectionnés. */
     private void marquerCarte() {
         Point d = (Point) depart.getSelectedItem();
         Point a = (Point) arrivee.getSelectedItem();
         carte.marquer(d == null ? null : d.getId(), estGlisse() || a == null ? null : a.getId());
     }
 
+    /** Vrai si le mode « Parcours de glisse » est choisi. */
     private boolean estGlisse() {
         return modeRecherche.getSelectedIndex() == 2;
     }
 
+    /** Vrai si le mode « Multicritère » est choisi. */
     private boolean estPondere() {
         return modeRecherche.getSelectedIndex() == 1;
     }
 
+    /** Lit les trois poids du multicritère, erreur claire si ce ne sont pas des entiers. */
     private PoidsRecherche lirePoids() {
         try {
             return new PoidsRecherche(Integer.parseInt(poidsTemps.getText().strip()),
@@ -735,7 +780,9 @@ public final class InterfaceSnowRide extends JPanel {
         }
     }
 
+    /** Les trois poids du multicritère (temps, distance, remontées). */
     private record PoidsRecherche(int temps, int distance, int remontees) {
+        /** Calcule le score total du trajet avec ces poids et le met en texte. */
         String resume(Itineraire trajet) {
             double total = temps * trajet.getDureeTotale() + distance * (trajet.getLongueurTotale() / 1000.0)
                     + (double) remontees * trajet.getNbRemontees();
@@ -744,12 +791,14 @@ public final class InterfaceSnowRide extends JPanel {
         }
     }
 
+    /** L'installation ou l'équipement choisi dans la liste (erreur si rien n'est choisi). */
     private Element elementChoisi() {
         Element element = (Element) elements.getSelectedItem();
         if (element == null) throw new IllegalArgumentException("Sélectionnez une installation ou un équipement.");
         return element;
     }
 
+    /** Remplit une liste de points et sélectionne un point par défaut. */
     private static void remplirPoints(JComboBox<Point> liste, List<Point> points, String defaut, int repli) {
         liste.removeAllItems();
         points.forEach(liste::addItem);
@@ -759,22 +808,26 @@ public final class InterfaceSnowRide extends JPanel {
         }
     }
 
+    /** Identifiant du point choisi dans une liste. */
     private static String id(JComboBox<Point> choix) {
         Point point = (Point) choix.getSelectedItem();
         if (point == null) throw new IllegalArgumentException("Sélectionnez un point.");
         return point.getId();
     }
 
+    /** Découpe le texte d'un champ en valeurs séparées par des virgules ou des espaces. */
     private static List<String> valeurs(JTextField champ) {
         return champ.getText().isBlank() ? List.of() : List.of(champ.getText().strip().split("[,;\\s]+"));
     }
 
+    /** Affiche un résultat dans la zone Résultat. */
     private void afficherResultat(String message) {
         resultat.setText(message);
         resultat.setCaretPosition(0);
         statut.setText(" ");
     }
 
+    /** Affiche un message d'erreur (en rouge dans la barre du bas). */
     private void signaler(String message) {
         resultat.setText(message);
         resultat.setCaretPosition(0);
@@ -782,6 +835,10 @@ public final class InterfaceSnowRide extends JPanel {
         statut.setText(message);
     }
 
+    /**
+     * Crée un bouton arrondi qui lance l'action donnée.
+     * Si l'action lance une exception, le message s'affiche au lieu de planter.
+     */
     private JButton action(String libelle, boolean principale, Action action) {
         JButton bouton = new JButton(libelle) {
             @Override
@@ -820,6 +877,7 @@ public final class InterfaceSnowRide extends JPanel {
         return bouton;
     }
 
+    /** Ajoute un titre et son champ dans un formulaire. */
     private static void champ(JPanel form, String titre, JComponent composant) {
         JLabel label = texte(titre, 14, true);
         label.setLabelFor(composant);
@@ -833,12 +891,14 @@ public final class InterfaceSnowRide extends JPanel {
         form.add(Box.createVerticalStrut(6));
     }
 
+    /** Applique la police et le style arrondi à un champ. */
     private static void styliserChamp(JComponent composant) {
         composant.setFont(police(15, false));
         composant.setForeground(ENCRE);
         StyleHiver.champ(composant);
     }
 
+    /** Met deux champs côte à côte sur une même ligne. */
     private static JPanel deuxChamps(String premier, JComponent gauche, String second, JComponent droite) {
         JPanel ligne = transparent(new GridLayout(1, 2, 8, 0));
         ligne.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -852,6 +912,7 @@ public final class InterfaceSnowRide extends JPanel {
         return ligne;
     }
 
+    /** Crée un texte avec la police de l'interface. */
     private static JLabel texte(String texte, int taille, boolean gras) {
         JLabel label = new JLabel(texte);
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -860,16 +921,19 @@ public final class InterfaceSnowRide extends JPanel {
         return label;
     }
 
+    /** Police utilisée partout dans l'interface. */
     private static Font police(int taille, boolean gras) {
         return new Font(Font.SANS_SERIF, gras ? Font.BOLD : Font.PLAIN, taille);
     }
 
+    /** Panneau sans fond avec la disposition donnée. */
     private static JPanel transparent(java.awt.LayoutManager disposition) {
         JPanel panel = new JPanel(disposition);
         panel.setOpaque(false);
         return panel;
     }
 
+    /** Grand panneau blanc arrondi avec une petite ombre. */
     private static JPanel panneau() {
         JPanel panel = new JPanel() {
             @Override
@@ -890,6 +954,7 @@ public final class InterfaceSnowRide extends JPanel {
         return panel;
     }
 
+    /** Panneau transparent qui empile ses éléments de haut en bas. */
     private static JPanel colonne() {
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
@@ -898,6 +963,7 @@ public final class InterfaceSnowRide extends JPanel {
         return panel;
     }
 
+    /** Panneau de formulaire qui peut défiler. */
     private static JPanel formulaire() {
         JPanel panel = new Formulaire();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
@@ -908,6 +974,7 @@ public final class InterfaceSnowRide extends JPanel {
         return panel;
     }
 
+    /** Panneau qui suit la largeur de la zone de défilement (pas de barre horizontale). */
     private static final class Formulaire extends JPanel implements Scrollable {
         @Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
         @Override public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) { return 16; }
@@ -918,6 +985,7 @@ public final class InterfaceSnowRide extends JPanel {
         @Override public boolean getScrollableTracksViewportHeight() { return false; }
     }
 
+    /** Met le contenu dans une zone qui défile verticalement. */
     private static JScrollPane defilement(JPanel contenu) {
         var scroll = new JScrollPane(contenu, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
                 JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
@@ -926,15 +994,18 @@ public final class InterfaceSnowRide extends JPanel {
         return scroll;
     }
 
+    /** Action d'un bouton ; elle a le droit de lancer une exception. */
     @FunctionalInterface
     private interface Action {
         void executer() throws Exception;
     }
 
+    /** Un domaine de la liste : son nom et s'il vient du dossier des jeux de test. */
     private record Source(String nom, boolean test) {
         @Override public String toString() { return nom; }
     }
 
+    /** Un élément qu'on peut ouvrir ou fermer : installation (piste/remontée) ou équipement. */
     private record Element(String id, String nom, boolean installation) {
         @Override public String toString() { return id + " · " + nom; }
     }

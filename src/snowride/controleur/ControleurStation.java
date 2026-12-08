@@ -18,7 +18,13 @@ import snowride.modele.*;
 import snowride.modele.algo.*;
 import snowride.modele.algo.AnalyseCapacite.GroupeSkieurs;
 
-/** Opérations disponibles depuis le menu de la station. */
+/**
+ * Le contrôleur du modèle MVC : il fait le lien entre les vues
+ * (menu console et interface graphique) et le modèle.
+ * Les vues lui donnent des identifiants en texte (ex. "V", "R1"), lui retrouve
+ * les objets du domaine et appelle le bon algorithme.
+ * Les deux vues utilisent ce même contrôleur, sans rien dupliquer.
+ */
 public class ControleurStation {
     private static final Path DOSSIER_DOMAINES = Path.of("domaines");
     private static final Path DOSSIER_ESSAIS = Path.of("essais");
@@ -26,6 +32,7 @@ public class ControleurStation {
     private Path dossierActif;
     private List<GroupeSkieurs> groupes = List.of();
 
+    /** Crée le contrôleur sur un domaine déjà construit (par exemple le domaine d'exemple). */
     public ControleurStation(DomaineSkiable domaine) {
         this.domaine = domaine;
     }
@@ -38,10 +45,12 @@ public class ControleurStation {
         return domaine.getPoints();
     }
 
+    /** Pistes et remontées actuellement ouvertes. */
     public Collection<Installation> installationsOuvertes() {
         return domaine.getInstallationsParEtat(true);
     }
 
+    /** Pistes et remontées actuellement fermées. */
     public Collection<Installation> installationsFermees() {
         return domaine.getInstallationsParEtat(false);
     }
@@ -92,6 +101,7 @@ public class ControleurStation {
         return bilanCapacite(domaine);
     }
 
+    /** Même calcul de charge, mais sur un domaine donné (utile pour comparer avant/après). */
     private AnalyseCapacite.Bilan bilanCapacite(DomaineSkiable reseau) {
         if (groupes.isEmpty()) {
             return new AnalyseCapacite.Bilan(List.of(), List.of());
@@ -101,7 +111,7 @@ public class ControleurStation {
 
     /** Résultats avant et après un changement de capacité simulé. */
     public record SimulationCapacite(FlotMaximal flotAvant, FlotMaximal flotApres,
-                                    AnalyseCapacite.Bilan chargeAvant, AnalyseCapacite.Bilan chargeApres) {
+                                     AnalyseCapacite.Bilan chargeAvant, AnalyseCapacite.Bilan chargeApres) {
     }
 
     /** Compare un trajet et la charge horaire avant et après une modification hypothétique. */
@@ -152,11 +162,6 @@ public class ControleurStation {
 
     /**
      * Charge un domaine CSV. Le domaine actuel reste actif si le chargement échoue.
-     *
-     * @param nom nom choisi dans la liste des domaines
-     * @param jeuDeTest indique si le dossier se trouve parmi les essais
-     * @return nombre de groupes de skieurs chargés avec le domaine
-     * @throws DonneesInvalidesException si le domaine est inconnu ou invalide
      */
     public int chargerDomaine(String nom, boolean jeuDeTest) throws DonneesInvalidesException {
         if (!domainesDisponibles(jeuDeTest).contains(nom)) {
@@ -183,8 +188,9 @@ public class ControleurStation {
         return Dijkstra.rechercher(domaine, trouverPoint(depart), trouverPoint(arrivee), criteres);
     }
 
+    /** Recherche multicritère : somme pondérée de la durée, de la distance et des remontées. */
     public Itineraire rechercherPondere(String depart, String arrivee, CriteresRecherche criteres,
-                                         int temps, int distance, int remontees)
+                                        int temps, int distance, int remontees)
             throws ElementIntrouvableException, AucunItineraireException {
         return Dijkstra.rechercherPondere(domaine, trouverPoint(depart), trouverPoint(arrivee),
                 criteres, temps, distance, remontees);
@@ -208,6 +214,7 @@ public class ControleurStation {
         criteres.eviter(installation.getId());
     }
 
+    /** Retrouve un point à partir de son identifiant tapé par l'usager. */
     private Point trouverPoint(String id) throws ElementIntrouvableException {
         try {
             return domaine.getPoint(id);

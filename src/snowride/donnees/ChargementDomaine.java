@@ -28,24 +28,28 @@ import snowride.modele.TronconPiste;
 import snowride.modele.TypeRemontee;
 import snowride.modele.algo.AnalyseCapacite.GroupeSkieurs;
 
-/** Lit et valide les fichiers CSV d'un domaine skiable. */
+/**
+ * Lit et valide les fichiers CSV d'un domaine skiable.
+ * Un domaine est un dossier avec points.csv, pistes.csv, liaisons.csv,
+ * equipements.csv, etat.csv et éventuellement flux.csv.
+ * Les lignes qui commencent par # sont des commentaires et sont ignorées.
+ * À la moindre erreur, on lance une exception avec le fichier et le numéro de ligne.
+ */
 public final class ChargementDomaine {
+    // classe utilitaire : que des méthodes static, on ne crée pas d'objet
     private ChargementDomaine() {
     }
 
     /** Domaine et groupes chargés à partir d'un même dossier. */
     public record DomaineCharge(DomaineSkiable domaine, List<GroupeSkieurs> groupes) {
+        // on copie la liste pour qu'elle ne soit plus modifiable
         public DomaineCharge {
             groupes = List.copyOf(groupes);
         }
     }
 
     /**
-     * Construit un domaine à partir d'un dossier de fichiers CSV en UTF-8.
-     *
-     * @param dossier dossier contenant les fichiers
-     * @return domaine entièrement chargé et groupes de skieurs éventuels
-     * @throws DonneesInvalidesException si un fichier est illisible ou contient une erreur
+     * Construit un domaine à partir d'un dossier de fichiers CSV.
      */
     public static DomaineCharge charger(Path dossier) throws DonneesInvalidesException {
         Path chemin = dossier.toAbsolutePath().normalize();
@@ -56,6 +60,7 @@ public final class ChargementDomaine {
             throw new DonneesInvalidesException("points.csv : le domaine doit contenir au moins un point.");
         }
 
+        // les pistes sont lues avant les liaisons, car un tronçon a besoin de sa piste
         Map<String, Piste> pistes = new LinkedHashMap<>();
         Map<String, Integer> lignesPistes = new LinkedHashMap<>();
         lire(chemin, "pistes.csv", "identifiant;nom;niveau", (c, ligne) -> {
@@ -65,6 +70,7 @@ public final class ChargementDomaine {
             lignesPistes.put(piste.getId(), ligne);
         });
 
+        // les tronçons sont gardés de côté, triés par ordre, et ajoutés au domaine seulement après
         Map<Piste, TreeMap<Integer, TronconLu>> troncons = new LinkedHashMap<>();
         Set<String> idsLiaisons = new HashSet<>();
         lire(chemin, "liaisons.csv",
@@ -106,6 +112,7 @@ public final class ChargementDomaine {
                     }
                 });
 
+        // chaque piste doit avoir des tronçons numérotés 1, 2, 3... qui se suivent sans trou
         for (Piste piste : pistes.values()) {
             var parOrdre = troncons.get(piste);
             if (parOrdre == null) {
@@ -142,6 +149,7 @@ public final class ChargementDomaine {
             equipements.put(equipement.getId(), equipement);
         });
 
+        // etat.csv dit si chaque piste, remontée ou équipement est ouvert ou fermé
         Set<String> etatsLus = new HashSet<>();
         lire(chemin, "etat.csv", "identifiant;etat", (c, ligne) -> {
             if (!etatsLus.add(c[0])) {
@@ -164,6 +172,7 @@ public final class ChargementDomaine {
                 installation.fermer();
             }
         });
+        // flux.csv est facultatif : il sert seulement à l'analyse des capacités
         List<GroupeSkieurs> groupes = new ArrayList<>();
         if (!Files.notExists(chemin.resolve("flux.csv"))) {
             lire(chemin, "flux.csv", "depart;arrivee;nombre", (c, ligne) ->
@@ -173,6 +182,12 @@ public final class ChargementDomaine {
         return new DomaineCharge(domaine, groupes);
     }
 
+    /**
+     * Lit un fichier CSV ligne par ligne et donne chaque ligne à "lecture".
+     * Saute les lignes vides, les commentaires (#) et la ligne d'en-tête.
+     * Vérifie le nombre de colonnes, et transforme toute erreur en
+     * DonneesInvalidesException avec le nom du fichier et la ligne.
+     */
     private static void lire(Path dossier, String fichier, String entete, Lecture lecture)
             throws DonneesInvalidesException {
         String[] colonnes = entete.split(";");
@@ -186,6 +201,7 @@ public final class ChargementDomaine {
             boolean premiereLigneUtile = true;
             while ((texte = lecteur.readLine()) != null) {
                 ligne++;
+                // certains éditeurs (Excel...) ajoutent un caractère invisible au début du fichier
                 if (ligne == 1 && texte.startsWith("\uFEFF")) {
                     texte = texte.substring(1);
                 }
@@ -215,6 +231,7 @@ public final class ChargementDomaine {
         }
     }
 
+    /** Convertit le texte en entier, avec un message clair si ce n'est pas un nombre. */
     private static int entier(String texte, String champ) {
         if (texte.isEmpty()) {
             throw new IllegalArgumentException(champ + " obligatoire.");
@@ -226,6 +243,7 @@ public final class ChargementDomaine {
         }
     }
 
+    /** Comme entier, mais la valeur doit en plus être strictement positive. */
     private static int positif(String texte, String champ) {
         int valeur = entier(texte, champ);
         if (valeur <= 0) {
@@ -234,11 +252,13 @@ public final class ChargementDomaine {
         return valeur;
     }
 
+    /** Ce qu'on fait avec une ligne lue (on l'écrit avec une lambda pour chaque fichier). */
     @FunctionalInterface
     private interface Lecture {
         void lire(String[] champs, int ligne) throws DonneesInvalidesException, ElementIntrouvableException;
     }
 
+    /** Un tronçon lu avec son numéro de ligne, pour les messages d'erreur. */
     private record TronconLu(TronconPiste troncon, int ligne) {
     }
 }

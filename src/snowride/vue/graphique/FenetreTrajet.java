@@ -30,15 +30,24 @@ import javax.swing.SwingUtilities;
 import snowride.modele.Liaison;
 import snowride.modele.algo.Itineraire;
 
-/** Affiche le détail d'un trajet à partir du résultat calculé par le contrôleur. */
+/**
+ * La fenêtre qui s'ouvre après un calcul pour montrer le détail du trajet :
+ * départ et arrivée, durée, distance, nombre de remontées (ou de descentes),
+ * puis la liste des étapes. Elle affiche seulement un Itineraire déjà calculé.
+ */
 final class FenetreTrajet {
     private static final Color ENCRE = CarteDomaine.ENCRE;
     private static final Color FOND = new Color(0xEFF6FC);
     private static final Color PRUNE = new Color(0x164C77);
 
+    // classe utilitaire : on ne crée pas d'objet
     private FenetreTrajet() {
     }
 
+    /**
+     * Ouvre la fenêtre de détail au-dessus de la fenêtre principale.
+     * descentes vaut 0 pour un itinéraire normal ; score est le texte du multicritère (ou vide).
+     */
     static void ouvrir(Component parent, Itineraire trajet, int descentes, String score) {
         var proprietaire = SwingUtilities.getWindowAncestor(parent);
         // Le panneau est aussi rendu hors écran pour les aperçus et les tests.
@@ -52,6 +61,7 @@ final class FenetreTrajet {
         dialogue.setVisible(true);
     }
 
+    /** Construit tout le contenu de la fenêtre (en-tête, chiffres, étapes, bouton retour). */
     static JPanel contenu(Itineraire trajet, int descentes, String score, Runnable fermer) {
         JPanel racine = new JPanel(new BorderLayout(0, 14));
         racine.setPreferredSize(new Dimension(720, trajet.getEtapes().size() <= 2 ? 492 : 575));
@@ -124,6 +134,7 @@ final class FenetreTrajet {
         actions.add(retour);
         pied.add(actions, BorderLayout.EAST);
         racine.add(pied, BorderLayout.SOUTH);
+        // la touche Échap ferme aussi la fenêtre
         racine.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke("ESCAPE"), "retour");
         racine.getActionMap().put("retour", new AbstractAction() {
             @Override public void actionPerformed(ActionEvent e) { fermer.run(); }
@@ -131,6 +142,7 @@ final class FenetreTrajet {
         return racine;
     }
 
+    /** Une ligne de la liste des étapes : numéro, nom, départ → arrivée et durée. */
     private static JPanel etape(int numero, Liaison liaison) {
         JPanel ligne = fondArrondi(Color.WHITE);
         ligne.setLayout(new BorderLayout(12, 0));
@@ -153,6 +165,7 @@ final class FenetreTrajet {
         return ligne;
     }
 
+    /** Petite carte avec un titre et une valeur, par exemple « Durée : 9 min ». */
     private static JPanel indicateur(String titre, String valeur, int fond) {
         JPanel carte = colonne(fondArrondi(new Color(fond)));
         carte.setBorder(BorderFactory.createEmptyBorder(8, 12, 9, 12));
@@ -161,6 +174,7 @@ final class FenetreTrajet {
         return carte;
     }
 
+    /** Panneau avec un fond coloré aux coins arrondis. */
     private static JPanel fondArrondi(Color fond) {
         JPanel panel = new JPanel() {
             @Override
@@ -176,12 +190,14 @@ final class FenetreTrajet {
         return panel;
     }
 
+    /** Rend le panneau transparent et empile ses éléments de haut en bas. */
     private static JPanel colonne(JPanel panel) {
         panel.setOpaque(false);
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         return panel;
     }
 
+    /** Crée un texte avec une taille, une graisse et une couleur. */
     private static JLabel label(String texte, int taille, boolean gras, Color couleur) {
         JLabel label = new JLabel(texte);
         label.setFont(new Font(Font.SANS_SERIF, gras ? Font.BOLD : Font.PLAIN, taille));

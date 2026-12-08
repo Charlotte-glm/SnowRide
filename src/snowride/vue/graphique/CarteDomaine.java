@@ -33,7 +33,13 @@ import snowride.modele.Point;
 import snowride.modele.Remontee;
 import snowride.modele.TronconPiste;
 
-/** Dessine le graphe orienté et transmet la sélection d’un point à la vue. */
+/**
+ * La carte : dessine le graphe orienté du domaine.
+ * Les points sont des cercles, les arcs sont des flèches courbes colorées
+ * (couleur de la piste, violet pointillé pour les remontées, gris si fermé).
+ * Quand on clique sur un point, la carte prévient l'interface.
+ * On peut zoomer avec la molette et déplacer la carte à la souris.
+ */
 final class CarteDomaine extends JPanel {
     static final Color ENCRE = new Color(0x15344E);
     static final Color VERTE = new Color(0x168052);
@@ -45,6 +51,7 @@ final class CarteDomaine extends JPanel {
     static final Color HALO = new Color(0xFFD980);
     private static final Color SELECTION = new Color(0x235C91);
     private static final float[] POINTILLES = {8f, 9f};
+    // positions fixes (en % de la carte) pour que le domaine d'exemple ait une jolie disposition
     private static final Map<String, Point2D.Double> DISPOSITION_EXEMPLE = Map.of(
             "S", new Point2D.Double(.43, .14), "P", new Point2D.Double(.15, .41),
             "L", new Point2D.Double(.84, .34), "C", new Point2D.Double(.72, .71),
@@ -60,11 +67,13 @@ final class CarteDomaine extends JPanel {
     private double decalageX;
     private double decalageY;
 
+    /** Crée la carte ; selection est appelé avec le point cliqué. */
     CarteDomaine(Consumer<Point> selection) {
         setPreferredSize(new Dimension(560, 480));
         setToolTipText("Cliquez sur un point ou zoomez avec la molette.");
         getAccessibleContext().setAccessibleName("Carte schématique des pistes et remontées");
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        // gestion de la souris : clic sur un point, glisser pour déplacer, survol
         MouseAdapter souris = new MouseAdapter() {
             private java.awt.Point ancrage;
 
@@ -116,6 +125,7 @@ final class CarteDomaine extends JPanel {
         addMouseWheelListener(e -> ajusterZoom(Math.pow(1.25, -e.getPreciseWheelRotation()), e.getX(), e.getY()));
     }
 
+    /** Affiche un nouveau domaine (points et liaisons) et remet le zoom à zéro. */
     void charger(Collection<Point> points, Collection<Liaison> liaisons) {
         this.points = List.copyOf(points);
         this.liaisons = List.copyOf(liaisons);
@@ -123,10 +133,12 @@ final class CarteDomaine extends JPanel {
         recentrer();
     }
 
+    /** Zoom depuis le centre de la carte (boutons + et -). */
     void zoomer(double facteur) {
         ajusterZoom(facteur, getWidth() / 2.0, getHeight() / 2.0);
     }
 
+    /** Revient au zoom normal, carte centrée. */
     void recentrer() {
         double avant = zoom;
         zoom = 1;
@@ -136,6 +148,7 @@ final class CarteDomaine extends JPanel {
         repaint();
     }
 
+    /** Change le zoom (entre 1 et 3) en gardant fixe le point sous la souris. */
     private void ajusterZoom(double facteur, double x, double y) {
         double avant = zoom;
         double apres = Math.max(1.0, Math.min(3.0, avant * facteur));
@@ -149,6 +162,7 @@ final class CarteDomaine extends JPanel {
         repaint();
     }
 
+    /** Empêche de faire sortir la carte de l'écran en la déplaçant. */
     private void bornerDecalage() {
         double limiteX = (zoom - 1) * getWidth() / 2.0;
         double limiteY = (zoom - 1) * getHeight() / 2.0;
@@ -156,11 +170,13 @@ final class CarteDomaine extends JPanel {
         decalageY = Math.max(-limiteY, Math.min(limiteY, decalageY));
     }
 
+    /** Met en évidence les liaisons du trajet trouvé. */
     void surligner(Collection<Liaison> etapes) {
         trajet = etapes.stream().map(Liaison::getId).collect(Collectors.toSet());
         repaint();
     }
 
+    /** Colorie les points de départ et d'arrivée choisis. */
     void marquer(String depart, String arrivee) {
         this.depart = depart;
         this.arrivee = arrivee;
@@ -168,6 +184,7 @@ final class CarteDomaine extends JPanel {
     }
 
     @Override
+    /** Texte de l'info-bulle : infos du point ou de la liaison sous la souris. */
     public String getToolTipText(MouseEvent e) {
         Point point = pointSous(e);
         if (point != null) return point.getNom() + " · " + point.getAltitude() + " m";
@@ -181,12 +198,18 @@ final class CarteDomaine extends JPanel {
         return "Molette pour zoomer, glisser pour déplacer la carte.";
     }
 
+    /** Le point sous la souris, ou null s'il n'y en a pas. */
     private Point pointSous(MouseEvent e) {
         Map<String, Point2D.Double> positions = positions();
         return points.stream().filter(p -> positions.get(p.getId()).distance(e.getPoint()) <= 22)
                 .findFirst().orElse(null);
     }
 
+    /**
+     * Calcule où dessiner chaque point à l'écran.
+     * Pour le domaine d'exemple on prend les positions fixes, sinon on range
+     * les points en grille, les plus bas en bas. Ensuite on applique le zoom.
+     */
     private Map<String, Point2D.Double> positions() {
         Map<String, Point2D.Double> positions = new LinkedHashMap<>();
         boolean exemple = points.size() == DISPOSITION_EXEMPLE.size()
@@ -217,6 +240,11 @@ final class CarteDomaine extends JPanel {
     }
 
     @Override
+    /**
+     * Dessine toute la carte : le décor, puis les arcs, puis les points.
+     * Les arcs entre deux mêmes points sont écartés pour ne pas se superposer
+     * (multigraphe), et ceux du trajet sont dessinés en dernier pour être au-dessus.
+     */
     protected void paintComponent(Graphics graphics) {
         super.paintComponent(graphics);
         Graphics2D g = (Graphics2D) graphics.create();
@@ -258,6 +286,7 @@ final class CarteDomaine extends JPanel {
         }
     }
 
+    /** Dessine le décor de fond : ciel, montagnes, sapins et flocons. */
     private void dessinerRelief(Graphics2D g) {
         int largeur = getWidth(), hauteur = getHeight();
         g.setPaint(new GradientPaint(0, 0, new Color(0xCFE6FB), largeur, hauteur, new Color(0xF9F9FF)));
@@ -307,6 +336,7 @@ final class CarteDomaine extends JPanel {
         }
     }
 
+    /** Dessine un petit sapin enneigé. */
     private static void dessinerSapin(Graphics2D g, double x, double y, double h) {
         g.setColor(new Color(0x669ABACD, true));
         g.fill(new Ellipse2D.Double(x - h * .38, y - h * .10, h, h * .20));
@@ -333,6 +363,7 @@ final class CarteDomaine extends JPanel {
         g.fill(neige);
     }
 
+    /** Remplit une forme donnée par une liste de coordonnées (x1, y1, x2, y2...). */
     private static void surface(Graphics2D g, int couleur, double... coordonnees) {
         Path2D forme = new Path2D.Double();
         forme.moveTo(coordonnees[0], coordonnees[1]);
@@ -344,6 +375,10 @@ final class CarteDomaine extends JPanel {
         g.fill(forme);
     }
 
+    /**
+     * Dessine une liaison en courbe avec une flèche dans le sens du parcours
+     * et une étiquette avec son identifiant. Pointillés pour une remontée ou une liaison fermée.
+     */
     private void dessinerArc(Graphics2D g, Liaison arc, Map<String, Point2D.Double> positions,
                              double ecart, boolean selectionne) {
         var a = positions.get(arc.getDepart().getId());
@@ -389,6 +424,7 @@ final class CarteDomaine extends JPanel {
         }
     }
 
+    /** Couleur d'une liaison : gris si fermée, couleur du niveau pour une piste, violet pour une remontée. */
     static Color couleur(Liaison arc) {
         if (!arc.estOuverte()) return FERMEE;
         if (arc instanceof TronconPiste piste) {
@@ -402,6 +438,7 @@ final class CarteDomaine extends JPanel {
         return REMONTEE;
     }
 
+    /** Dessine un point (cercle avec son identifiant) et son nom en dessous. */
     private void dessinerPoint(Graphics2D g, Point point, Point2D.Double centre) {
         boolean selectionne = point.getId().equals(depart) || point.getId().equals(arrivee);
         if (centre.x < -18 || centre.x > getWidth() + 18 || centre.y < -18 || centre.y > getHeight() + 18) {

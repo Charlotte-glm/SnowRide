@@ -20,15 +20,21 @@ import javax.swing.plaf.basic.BasicComboPopup;
 import javax.swing.plaf.basic.BasicScrollBarUI;
 import javax.swing.plaf.basic.ComboPopup;
 
-/** Apparence des contrôles Swing et motifs d'hiver partagés par les vues. */
+/**
+ * Le style visuel de l'interface graphique : champs arrondis, listes déroulantes,
+ * barres de défilement et dessin des flocons.
+ * Ce n'est que de l'apparence, il n'y a aucune logique du projet ici.
+ */
 final class StyleHiver {
     private static final Color GIVRE = new Color(0xF1F7FD);
     private static final Color BORDURE = new Color(0xC8DDEC);
     private static final Color BLEU = new Color(0x2D648D);
 
+    // classe utilitaire : on ne crée pas d'objet
     private StyleHiver() {
     }
 
+    /** Dessine un flocon à 6 branches à la position (x, y). */
     static void flocon(Graphics2D graphics, double x, double y, double rayon, Color couleur) {
         Graphics2D g = (Graphics2D) graphics.create();
         g.translate(x, y);
@@ -44,6 +50,7 @@ final class StyleHiver {
         g.dispose();
     }
 
+    /** Donne un fond blanc et un bord arrondi à un champ ou une liste déroulante. */
     static void champ(JComponent composant) {
         composant.setBackground(Color.WHITE);
         composant.setBorder(new BordureArrondie());
@@ -53,6 +60,7 @@ final class StyleHiver {
         }
     }
 
+    /** Remplace la barre de défilement par une barre fine et arrondie, sans flèches. */
     static void defilement(JScrollPane panneau) {
         var barre = panneau.getVerticalScrollBar();
         barre.setPreferredSize(new Dimension(13, 30));
@@ -85,6 +93,7 @@ final class StyleHiver {
         });
     }
 
+    /** Bouton de taille 0, pour cacher les flèches de la barre de défilement. */
     private static JButton boutonMasque() {
         JButton bouton = new JButton();
         Dimension zero = new Dimension(0, 0);
@@ -94,12 +103,14 @@ final class StyleHiver {
         return bouton;
     }
 
+    /** Copie du pinceau avec l'anticrénelage activé (bords lisses). */
     private static Graphics2D arrondi(Graphics graphics) {
         Graphics2D g = (Graphics2D) graphics.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         return g;
     }
 
+    /** Bordure arrondie, bleue quand le champ est sélectionné. */
     private static final class BordureArrondie extends AbstractBorder {
         @Override
         public Insets getBorderInsets(Component c, Insets marges) {
@@ -116,6 +127,7 @@ final class StyleHiver {
         }
     }
 
+    /** Apparence personnalisée des listes déroulantes (fond, flèche, liste). */
     private static final class MenuDeroulant extends BasicComboBoxUI {
         @Override
         protected JButton createArrowButton() {

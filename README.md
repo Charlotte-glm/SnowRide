@@ -1,9 +1,6 @@
 # SnowRide
-Projet ING2 - Gestion d'un domaine skiable
 
-# SnowRide
-
-rojet ING2 - Gestion d'un domaine skiable : application Java en console pour gérer
+Projet ING2 - Gestion d'un domaine skiable : application Java en console pour gérer
 un domaine skiable représenté par un graphe orienté valué (points = sommets, tronçons de piste et
 remontées = arcs).
 

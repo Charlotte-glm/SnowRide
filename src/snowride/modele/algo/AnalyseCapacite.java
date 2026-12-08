@@ -18,6 +18,7 @@ import snowride.modele.TronconPiste;
 
 /** Calcule la charge horaire des remontées et prépare des scénarios de capacité. */
 public final class AnalyseCapacite {
+    // classe utilitaire : que des méthodes static, on ne crée pas d'objet
     private AnalyseCapacite() {
     }
 
@@ -35,6 +36,7 @@ public final class AnalyseCapacite {
 
     /** Résultat de l'affectation des groupes aux itinéraires de durée minimale. */
     public record Bilan(List<Charge> charges, List<GroupeSkieurs> groupesSansItineraire) {
+        // on copie les listes pour que le bilan ne puisse plus être modifié
         public Bilan {
             charges = List.copyOf(charges);
             groupesSansItineraire = List.copyOf(groupesSansItineraire);
@@ -117,6 +119,7 @@ public final class AnalyseCapacite {
         return scenario;
     }
 
+    /** Crée une copie de la remontée avec un autre identifiant, nom ou capacité. */
     private static Remontee copierRemontee(Remontee remontee, String id, String nom, int capacite) {
         return new Remontee(id, nom, remontee.getDepart(), remontee.getArrivee(), remontee.getType(),
                 remontee.getLongueur(), remontee.getDuree(), capacite);

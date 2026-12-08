@@ -18,15 +18,22 @@ import snowride.modele.algo.Critere;
 import snowride.modele.algo.CriteresRecherche;
 import snowride.modele.algo.FlotMaximal;
 
-/** Menu console de consultation, de recherche et de sélection du domaine. */
+/**
+ * La vue console du projet (le V de MVC).
+ * Elle affiche les menus, lit ce que l'usager tape au clavier et demande
+ * les calculs au contrôleur. Elle ne fait aucun calcul elle-même.
+ * Il y a deux profils : usager (menu principal) et gestionnaire.
+ */
 public class MenuConsole {
     private final ControleurStation station;
     private final Scanner clavier = new Scanner(System.in);
 
+    /** Crée le menu, relié au contrôleur qui fera les calculs. */
     public MenuConsole(ControleurStation station) {
         this.station = station;
     }
 
+    /** Affiche le menu usager en boucle jusqu'à ce qu'on tape 0. */
     public void lancer() {
         while (true) {
             System.out.println("\nSnowRide - profil usager | " + station.nomDuDomaine());
@@ -56,15 +63,18 @@ public class MenuConsole {
         }
     }
 
+    /** Affiche tous les points du domaine (identifiant, nom, altitude). */
     private void afficherPoints() {
         afficherPoints(station.points());
     }
 
+    /** Affiche une liste de points, une ligne par point. */
     private void afficherPoints(Collection<Point> points) {
         points.forEach(p ->
                 System.out.printf("%s | %s | %d m%n", p.getId(), p.getNom(), p.getAltitude()));
     }
 
+    /** Menu du profil gestionnaire : ouvrir, fermer, simuler, sauvegarder, capacités. */
     private void menuGestionnaire() {
         while (true) {
             System.out.println("\nSnowRide - profil gestionnaire | " + station.nomDuDomaine());
@@ -97,6 +107,7 @@ public class MenuConsole {
         }
     }
 
+    /** Affiche les installations ouvertes, fermées et l'état des équipements. */
     private void afficherEtat() {
         afficherInstallations("Installations ouvertes", station.installationsOuvertes());
         afficherInstallations("Installations fermées", station.installationsFermees());
@@ -109,6 +120,7 @@ public class MenuConsole {
                 e.estDisponible() ? "ouvert" : "fermé"));
     }
 
+    /** Sous-menu des capacités : flot maximal, charge des remontées et simulations. */
     private void menuCapacite() {
         while (true) {
             System.out.println("\nCapacités | " + station.nomDuDomaine());
@@ -135,6 +147,7 @@ public class MenuConsole {
         }
     }
 
+    /** Demande le départ et l'arrivée puis affiche le flot maximal entre les deux. */
     private void demanderFlot() throws ElementIntrouvableException {
         afficherPoints();
         String depart = demander("Identifiant du départ : ");
@@ -144,6 +157,7 @@ public class MenuConsole {
         afficherFlot(station.flotMaximal(depart, arrivee));
     }
 
+    /** Affiche le débit maximal et les remontées qui forment le goulot (coupe minimale). */
     private void afficherFlot(FlotMaximal flot) {
         if (flot.estIllimite()) {
             System.out.println("Flot maximal illimité dans le modèle : un trajet existe uniquement par les pistes.");
@@ -161,6 +175,7 @@ public class MenuConsole {
         }
     }
 
+    /** Affiche la charge de chaque remontée en % de sa capacité (saturée au-delà de 100 %). */
     private void afficherCharges(AnalyseCapacite.Bilan bilan) {
         if (bilan.charges().isEmpty()) {
             System.out.println("Aucun flux à analyser. Charge un domaine avec un fichier flux.csv renseigné.");
@@ -182,6 +197,10 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Simule une nouvelle capacité pour une remontée, ou l'ajout d'une ligne parallèle,
+     * et affiche les résultats avant et après pour comparer.
+     */
     private void simulerCapacite(boolean parallele)
             throws ElementIntrouvableException, DonneesInvalidesException {
         afficherPoints();
@@ -203,6 +222,7 @@ public class MenuConsole {
         afficherCharges(simulation.chargeApres());
     }
 
+    /** Affiche une liste de pistes et remontées avec un titre (capacité en plus pour les remontées). */
     private void afficherInstallations(String titre, Collection<Installation> installations) {
         System.out.printf("%s (%d) :%n", titre, installations.size());
         if (installations.isEmpty()) {
@@ -218,6 +238,7 @@ public class MenuConsole {
         }
     }
 
+    /** Demande un identifiant puis ouvre ou ferme l'élément correspondant. */
     private void changerEtat(boolean ouvrir) throws ElementIntrouvableException {
         String id = demander("Identifiant de l’élément (ex. P4, R1 ou E3) : ");
         if (id == null) return;
@@ -225,6 +246,7 @@ public class MenuConsole {
         System.out.println(nom + (ouvrir ? " : état ouvert." : " : état fermé."));
     }
 
+    /** Affiche tous les points qu'on peut atteindre depuis un départ choisi. */
     private void afficherPointsAccessibles() throws ElementIntrouvableException {
         afficherPoints();
         String depart = demander("Identifiant du départ : ");
@@ -234,6 +256,7 @@ public class MenuConsole {
         afficherPoints(accessibles);
     }
 
+    /** Montre les points qui deviendraient inaccessibles si on fermait une installation. */
     private void simulerFermeture() throws ElementIntrouvableException {
         afficherPoints();
         String depart = demander("Identifiant du départ : ");
@@ -249,11 +272,16 @@ public class MenuConsole {
         }
     }
 
+    /** Affiche une question et renvoie la réponse tapée, ou null si l'entrée est terminée. */
     private String demander(String message) {
         System.out.print(message);
         return clavier.hasNextLine() ? clavier.nextLine().trim() : null;
     }
 
+    /**
+     * Affiche la liste des domaines (ou des jeux de test) et charge celui choisi.
+     * Si le chargement échoue, on garde le domaine d'avant et on affiche l'erreur.
+     */
     private void choisirDomaine(boolean jeuDeTest) {
         try {
             var domaines = station.domainesDisponibles(jeuDeTest);
@@ -289,6 +317,7 @@ public class MenuConsole {
         }
     }
 
+    /** Redemande un identifiant de point tant qu'il n'existe pas dans le domaine. */
     private String demanderPointValide(String message) {
         while (true) {
             String id = demander(message);
@@ -305,6 +334,7 @@ public class MenuConsole {
         }
     }
 
+    /** Recherche le trajet le plus rapide entre deux points et l'affiche. */
     private void rechercher() {
         afficherPoints();
 
@@ -321,6 +351,7 @@ public class MenuConsole {
         }
     }
 
+    /** Recherche un itinéraire avec un critère au choix et des filtres (niveau, types, à éviter). */
     private void rechercherAvecCriteres() {
         afficherPoints();
         String depart = demander("Identifiant du départ : ");
@@ -346,6 +377,7 @@ public class MenuConsole {
         }
     }
 
+    /** Demande les réglages du parcours de glisse (descentes, durée max...) puis lance la recherche. */
     private void rechercherGlisse() {
         afficherPoints();
         String depart = demander("Identifiant du départ : ");
@@ -389,6 +421,10 @@ public class MenuConsole {
         }
     }
 
+    /**
+     * Demande les filtres communs (niveau max, types exclus, éléments à éviter)
+     * et les range dans les critères. Renvoie false si l'usager a arrêté la saisie.
+     */
     private boolean lireFiltres(CriteresRecherche criteres) throws ElementIntrouvableException {
         String niveau = demander("Niveau maximum (VERTE, BLEUE, ROUGE, NOIRE) [NOIRE] : ");
         if (niveau == null) return false;
